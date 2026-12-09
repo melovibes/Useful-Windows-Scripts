@@ -38,6 +38,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Backup-Folders.ps1](05_Backup/Backup-Folders.ps1) | 05 Backup | Backs up Desktop, Documents, Pictures and other folders to a USB drive or NAS with robocopy, copying only new and changed files | Preview by default; never deletes unless `-Mirror` and you type YES | No |
 | [Test-BackupHealth.ps1](05_Backup/Test-BackupHealth.ps1) | 05 Backup | Checks System Restore, File History, OneDrive folder backup, system images, the recovery environment, BitLocker recovery keys and your own backup drive or NAS, then shows what isn't backed up and how to fix it | Read-only | Optional |
 | [Export-PCSnapshot.ps1](05_Backup/Export-PCSnapshot.ps1) | 05 Backup | Saves a dated "how this PC is set up" snapshot for rebuilding after a reset or on a new PC: a `winget import` file, every installed desktop and Store app, PowerShell modules, printers, mapped drives, user PATH, fonts you added, Windows features and a system summary, plus restore steps; can copy browser bookmarks, zip it, and show apps added, removed or updated since an older snapshot | Changes nothing; writes only the snapshot folder; never saves passwords, keys or variable values | Optional |
+| [Compare-BackupCopy.ps1](05_Backup/Compare-BackupCopy.ps1) | 05 Backup | Compares your folders with their copy on a backup drive or NAS and shows what's missing, out of date, a different size, or only in the backup, hash-checks a sample of files (or all of them) to catch silent damage, and totals how much of your data is actually backed up, with plain-English findings; understands the Backup-Folders.ps1 layout and skips OneDrive cloud-only files | Read-only | No |
 
 ## 📂 Categories
 
@@ -862,6 +863,40 @@ winget import -i .\apps-winget.json --accept-package-agreements --accept-source-
 | `-Zip` | Also pack the snapshot into a `.zip` next to the folder |
 
 Changes nothing on the PC. `winget export` may refresh winget's package list from Microsoft if it's out of date; use `-NoWinget` to avoid that. Works without admin; run as administrator to also list Windows optional features.
+
+### Compare-BackupCopy.ps1
+
+A backup drive that has files on it isn't proof you can restore from it. Copies stop halfway, folders get skipped, and files can silently go bad. This script walks your folders and the backup side by side and sorts every file into:
+
+- **Missing:** in your folder but not in the backup.
+- **Outdated:** changed since it was last backed up.
+- **Different:** a different size, but the backup copy isn't older (usually an interrupted copy).
+- **Damaged / Unreadable:** same size and date, but the contents don't match, or the backup copy won't open. Found by the SHA-256 hash check on a random sample of files, or on every file with `-HashAll`.
+- **Extra:** only in the backup, usually files you deleted or moved. They're your only copy now.
+
+You get a per-folder table, the percentage of your data that's backed up and current, the worst files first, and numbered findings with fixes. It understands the `<Backup>\<PC name>\<folder>` layout from `Backup-Folders.ps1`. Otherwise it looks for `<Backup>\<folder>`, and with one `-Source` it compares straight against `-Backup`. OneDrive files that are only in the cloud are counted and skipped, so nothing gets downloaded.
+
+```powershell
+# Check the default folders against a Backup-Folders.ps1 backup
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Compare-BackupCopy.ps1" -Backup E:\Backups
+
+# Full byte-for-byte check of one folder on a NAS, with a CSV of every problem
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Compare-BackupCopy.ps1" -Backup \\nas\backup\Documents -Source "$env:USERPROFILE\Documents" -HashAll -CsvPath "$env:USERPROFILE\Desktop\backup-compare.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Backup <folder or share>` | The backup to check (required) |
+| `-Source 'a','b'` | Folders that should be in the backup (default Desktop, Documents, Pictures, Videos, Music) |
+| `-HashSample <n>` | Matching files per folder to verify by hash (default 25; 0 = off) |
+| `-HashAll` | Verify every matching file by hash (slow on large folders or a NAS) |
+| `-ToleranceSeconds <n>` | Ignore date differences up to this many seconds (default 2, for FAT32/exFAT drives) |
+| `-ExcludeDirs 'a','b'` | Folder names to skip (default `node_modules`, `.git` and system folders, same as `Backup-Folders.ps1`) |
+| `-ExcludeFiles 'a','b'` | File patterns to skip (default `desktop.ini`, `Thumbs.db`, Office lock files, `*.tmp`) |
+| `-Top <n>` | Problem files to list on screen (default 20; the CSV has all) |
+| `-CsvPath <file>` | Save every problem file and every hash-checked file to a CSV |
+
+Read-only: it never copies, changes or deletes anything on either side, and writes nothing unless you pass `-CsvPath`. Works without admin. The CSV lists your file names, so keep it private.
 
 ---
 
