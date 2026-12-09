@@ -20,6 +20,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-DiskHealth.ps1](02_Performance/Get-DiskHealth.ps1) | 02 Performance | Reports physical disk model, media, health/operational status (incl. predictive failure), volume free space, drive age (power-on hours or PnP first-seen), firmware + storage driver date/version, and SMART-style reliability counters (temp, wear, read/write and uncorrected errors) when available, plus plain-English findings | Read-only | Optional |
 | [Get-CrashHistory.ps1](02_Performance/Get-CrashHistory.ps1) | 02 Performance | Shows what's been crashing over the last 30 days: blue screens with their stop codes, unexpected shutdowns (crash vs. power loss), app crashes and hangs grouped by app and crashing module, WHEA hardware errors and disk errors, plus the Reliability Monitor score and plain-English findings | Read-only | Optional |
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
+| [Get-ThermalReport.ps1](02_Performance/Get-ThermalReport.ps1) | 02 Performance | Shows whether the PC is running hot or slowing its CPU to cool off: live CPU speed versus rated speed (average, lowest, highest, and whether it drops under load), thermal zone temperatures and passive limits, firmware throttling and thermal warnings from the last week, power plan and power mode settings that cap CPU speed, battery vs. plugged in, and NVIDIA GPU temperature when available, plus plain-English findings; optional `-Stress` loads every core during the sample | Read-only; `-Stress` only runs busy loops for the sample time | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -368,6 +369,32 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DriverReport.ps1"
 | `-CsvPath <file>` | Export every driver in use with its old and unsigned flags to CSV |
 
 Works without admin and needs no extra modules. **Changes nothing** and makes no network calls. An unused driver package can still be needed for something you only plug in now and then, like a printer or a dock, so remove only the ones listed as replaced.
+
+### Get-ThermalReport.ps1
+
+Answers "why does my PC get slow after it's been working for a while?" Laptops and small desktops slow the CPU down when they get too hot or when power is limited, and Windows doesn't tell you. This script watches the CPU for 15 seconds (or `-Seconds`) and shows its actual speed as a percentage of its rated speed (above 100% means turbo), how busy it was, and whether the speed fell as the load went on. It lists every thermal zone Windows exposes with its temperature and "passive limit" (below 100% means Windows is throttling the CPU to cool it), and marks zones whose value never changes as probable placeholders.
+
+It also counts how often firmware limited the CPU speed in the last 7 days (or `-Days`) and for how long, plus any thermal warnings Windows logged, and checks the power settings that quietly cap speed: the power plan's maximum and minimum processor state, the Windows power mode (Best power efficiency, Balanced, Best performance) and whether you're on battery. If an NVIDIA GPU is present it adds GPU temperature, load and clock from `nvidia-smi`. It starts with a summary and ends with numbered findings and what to do about each. Throttling only shows under load, so run it during a game or big job, or add `-Stress` to keep every core busy during the sample.
+
+```powershell
+# Watch the CPU for 15 seconds and check the last week of throttling
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1"
+
+# Load every core for a minute and see whether the CPU slows down as it heats up
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1" -Stress -Seconds 60
+
+# Check a month of history and save everything to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1" -Days 30 -CsvPath "$env:USERPROFILE\Desktop\thermal.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Seconds <5-120>` | How long to watch the CPU (default 15) |
+| `-Days <1-365>` | How many days of the System log to check for throttling (default 7) |
+| `-Stress` | Keep every logical core busy during the sample so throttling shows up; stops on its own when the sample ends, even on Ctrl+C |
+| `-CsvPath <file>` | Save every sample, thermal zone, history count, power setting and finding to a CSV |
+
+Read-only: it changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin; as administrator it also tries `MSAcpi_ThermalZoneTemperature` when the temperature counters are missing. Thermal zones are what the motherboard reports to Windows and are often not the CPU core temperature (some PCs report a fixed placeholder), so the speed and throttling numbers are the main signal. With `-Stress`, expect the fans to spin up.
 
 ---
 
