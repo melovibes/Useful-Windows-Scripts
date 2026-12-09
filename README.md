@@ -20,6 +20,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-DiskHealth.ps1](02_Performance/Get-DiskHealth.ps1) | 02 Performance | Reports physical disk model, media, health/operational status (incl. predictive failure), volume free space, drive age (power-on hours or PnP first-seen), firmware + storage driver date/version, and SMART-style reliability counters (temp, wear, read/write and uncorrected errors) when available, plus plain-English findings | Read-only | Optional |
 | [Get-CrashHistory.ps1](02_Performance/Get-CrashHistory.ps1) | 02 Performance | Shows what's been crashing over the last 30 days: blue screens with their stop codes, unexpected shutdowns (crash vs. power loss), app crashes and hangs grouped by app and crashing module, WHEA hardware errors and disk errors, plus the Reliability Monitor score and plain-English findings | Read-only | Optional |
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
+| [Get-MemoryReport.ps1](02_Performance/Get-MemoryReport.ps1) | 02 Performance | Answers "is my RAM enough, set up right and healthy?": each memory stick with its slot, size, maker, part number, DDR type and rated vs running speed, slots free and the most the board supports, a single- or dual-channel hint, installed vs usable memory, commit charge, cache and compression, the page file, the apps holding the most memory, and Windows Memory Diagnostic results, low memory warnings, WHEA memory errors and out-of-memory crashes, plus plain-English findings | Read-only | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -368,6 +369,32 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DriverReport.ps1"
 | `-CsvPath <file>` | Export every driver in use with its old and unsigned flags to CSV |
 
 Works without admin and needs no extra modules. **Changes nothing** and makes no network calls. An unused driver package can still be needed for something you only plug in now and then, like a printer or a dock, so remove only the ones listed as replaced.
+
+### Get-MemoryReport.ps1
+
+Answers "is my RAM enough, set up right and healthy?" before you buy more memory or after a "your computer is low on memory" warning. It lists each stick with its slot, size, maker, part number, DDR type and rated vs running speed (serial numbers are never read out), shows how many slots are free and the most the board supports, and hints whether the memory runs in single or dual channel. It compares installed and usable memory, shows what's in use, committed, cached and compressed right now, reads the page file setup and how full it has been since boot, and lists the apps holding the most memory. Last, it checks the event logs for Windows Memory Diagnostic results, low virtual memory warnings (with the apps that used the most each time), WHEA memory errors and apps that crashed out of memory, and ends with a numbered list of what to fix.
+
+Findings cover: 8 GB or less with high commit, commit charge near the limit, low available memory, low virtual memory warnings, Memory Diagnostic errors (or no run on record), WHEA memory errors, out-of-memory crashes, a single stick or sticks sharing one channel, mismatched sticks, memory running well below its rated speed (XMP/EXPO off), free slots for an upgrade with the board's maximum, a page file that's off, tiny or nearly full, memory compression turned off, and a large amount reserved by hardware. For a live view of which app keeps growing, use Get-ResourceHogs.ps1; blue screens are covered by Get-CrashHistory.ps1.
+
+```powershell
+# RAM sticks, current use, page file, top apps, health history and findings
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1"
+
+# Look back a year and print every memory event found (as admin, also shows the memory compression setting)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1" -Days 365 -All
+
+# Show the top 20 apps and save everything to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1" -Top 20 -CsvPath "$env:USERPROFILE\Desktop\memory.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <n>` | How many days of event logs to check, 1 to 3650 (default 90) |
+| `-Top <n>` | Apps in the top memory list, 1 to 100 (default 10) |
+| `-All` | Also print every memory event found (test results, low memory warnings, WHEA memory errors, out-of-memory crashes), newest first |
+| `-CsvPath <file>` | Export sticks, top apps, events, summary values and findings to one CSV with a Section column |
+
+Read-only: it changes no settings, makes no network calls and never starts the memory test itself; to test the RAM, run `mdsched.exe` and pick "Restart now and check for problems". Without admin, the memory compression setting shows as "Admin needed".
 
 ---
 
