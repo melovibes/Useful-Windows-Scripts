@@ -35,6 +35,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Find-RemoteAccess.ps1](04_Security/Find-RemoteAccess.ps1) | 04 Security | Shows every way someone could remotely see or control this PC: Remote Desktop (with NLA, firewall and allowed users), Remote Assistance, Quick Assist, OpenSSH Server and its authorized keys, WinRM, Remote Registry, plus remote-control, support and RMM apps such as TeamViewer, AnyDesk, ScreenConnect, RustDesk and VNC, with install date, whether they start with Windows and which ports they listen on; flags recently installed ones as a possible tech-support scam; also checks for unsigned or user-folder programs listening or holding outbound connections, proxy and VPN settings, portproxy relays, unexpected tunnel adapters, known tunnel and bandwidth-sharing tools (ngrok, cloudflared, frp, Chisel, Tor, reverse SSH, Honeygain and similar), and inbound firewall rules for programs in user folders | Read-only | Optional |
 | [Get-SignInHistory.ps1](04_Security/Get-SignInHistory.ps1) | 04 Security | Shows who signed in to this PC over the last two weeks and how (at the keyboard, unlock, Remote Desktop, cached, RunAs) with where remote sign-ins came from, failed password attempts grouped by account, source and reason, lockouts, accounts created, deleted, enabled or renamed, members added to Administrators, and a cleared Security log; also lists local accounts with admin rights and last sign-in, how far back the log goes and whether failed sign-ins are being recorded | Read-only | Optional (needed for failed sign-ins and account changes) |
 | [Get-DefenderReport.ps1](04_Security/Get-DefenderReport.ps1) | 04 Security | Deep-dive into Microsoft Defender Antivirus: running mode (normal or passive behind another antivirus), real-time, behavior, download and script scanning, cloud protection, sample submission, PUA blocking, network and tamper protection, engine/platform/signature versions with signature and scan age; lists exclusions and flags risky ones (whole drives, Temp/Downloads/AppData, .exe/.ps1 extensions, powershell.exe); recent detections with what Defender did and whether it worked, allowed threats and failed removals; Defender log warnings (protection turned off, exclusion changes, tamper attempts, failed updates and scans, ASR/Controlled Folder Access/network protection blocks); and Attack Surface Reduction rules by name | Read-only | Optional (needed to see exclusions) |
+| [Get-HardeningReport.ps1](04_Security/Get-HardeningReport.ps1) | 04 Security | Checks the deeper Windows settings that protect saved passwords and stop malware spreading between PCs: LSA protection, Credential Guard, WDigest plain-text passwords, stored LM hashes, NTLM level, remote admin with local accounts, memory integrity, the vulnerable driver blocklist, Smart App Control, SmartScreen, LLMNR and NetBIOS name lookups, SMB signing, insecure guest file sharing, anonymous access, proxy auto-detect (WPAD), the PowerShell 2.0 engine, script block logging and Windows Script Host, each rated OK/Info/Warn/Risk with plain-English fixes | Read-only | No |
 | [Backup-Folders.ps1](05_Backup/Backup-Folders.ps1) | 05 Backup | Backs up Desktop, Documents, Pictures and other folders to a USB drive or NAS with robocopy, copying only new and changed files | Preview by default; never deletes unless `-Mirror` and you type YES | No |
 | [Test-BackupHealth.ps1](05_Backup/Test-BackupHealth.ps1) | 05 Backup | Checks System Restore, File History, OneDrive folder backup, system images, the recovery environment, BitLocker recovery keys and your own backup drive or NAS, then shows what isn't backed up and how to fix it | Read-only | Optional |
 | [Export-PCSnapshot.ps1](05_Backup/Export-PCSnapshot.ps1) | 05 Backup | Saves a dated "how this PC is set up" snapshot for rebuilding after a reset or on a new PC: a `winget import` file, every installed desktop and Store app, PowerShell modules, printers, mapped drives, user PATH, fonts you added, Windows features and a system summary, plus restore steps; can copy browser bookmarks, zip it, and show apps added, removed or updated since an older snapshot | Changes nothing; writes only the snapshot folder; never saves passwords, keys or variable values | Optional |
@@ -777,6 +778,32 @@ powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-DefenderReport.ps1" 
 | `-HtmlPath <file>` | Also save status, findings, detections, events and exclusions as a simple HTML page |
 
 Changes nothing: it never updates signatures, starts a scan, removes an exclusion or turns a setting on, and fixes are printed as suggestions (a Windows Security click path or a PowerShell command to run yourself). Makes no network calls. Works without admin, but exclusions are hidden until you run it as admin. If Defender is missing, not running or in passive mode, it says so and shows what it can.
+
+### Get-HardeningReport.ps1
+
+Goes one level deeper than Test-SecurityPosture.ps1. It checks the settings that decide how easy it is to steal saved passwords from this PC or spread from it to other PCs on the same network. Many of them are off on older or upgraded PCs, and Windows never mentions them. It covers four areas:
+
+- **Credentials:** LSA protection, Credential Guard, WDigest (passwords kept readable in memory), stored LM hashes, NTLM level, cached sign-ins, and whether local admin accounts get full rights over the network.
+- **Kernel:** memory integrity (HVCI), the vulnerable driver blocklist, Smart App Control and SmartScreen for apps.
+- **Network:** LLMNR and NetBIOS name lookups (anyone on the same Wi-Fi can spoof these to grab a password hash), SMB signing, insecure guest file sharing, anonymous access and "Automatically detect proxy" (WPAD).
+- **Scripting:** the PowerShell 2.0 engine (which attackers use to get around logging), script block logging and Windows Script Host (.vbs/.js files).
+
+Each check is rated **OK**, **Info** (fine for most people, but worth knowing), **Warn** (worth fixing) or **Risk** (fix soon). The report ends with numbered findings, worst first, and the exact setting to change for each.
+
+```powershell
+# Full report
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-HardeningReport.ps1"
+
+# Only what needs fixing, saved to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-HardeningReport.ps1" -IssuesOnly -CsvPath "$env:USERPROFILE\Desktop\hardening.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-IssuesOnly` | Show only Warn and Risk rows (findings are always shown) |
+| `-CsvPath <file>` | Save every check with its status, current value, why it matters and the fix to a CSV |
+
+Read-only: it reads the registry and Device Guard status, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin. Some fixes (requiring SMB signing, turning off NetBIOS) can break very old NAS boxes or printers, and the report says so next to them. Restart after changing any of these settings.
 
 ---
 
