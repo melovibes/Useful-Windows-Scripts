@@ -20,6 +20,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-DiskHealth.ps1](02_Performance/Get-DiskHealth.ps1) | 02 Performance | Reports physical disk model, media, health/operational status (incl. predictive failure), volume free space, drive age (power-on hours or PnP first-seen), firmware + storage driver date/version, and SMART-style reliability counters (temp, wear, read/write and uncorrected errors) when available, plus plain-English findings | Read-only | Optional |
 | [Get-CrashHistory.ps1](02_Performance/Get-CrashHistory.ps1) | 02 Performance | Shows what's been crashing over the last 30 days: blue screens with their stop codes, unexpected shutdowns (crash vs. power loss), app crashes and hangs grouped by app and crashing module, WHEA hardware errors and disk errors, plus the Reliability Monitor score and plain-English findings | Read-only | Optional |
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
+| [Get-ContextMenuReport.ps1](02_Performance/Get-ContextMenuReport.ps1) | 02 Performance | Lists every program that adds entries to the File Explorer right-click menu (shell extension handlers, registry menu commands and icon overlay handlers) and finds the ones that are broken, left over from uninstalled apps, unsigned or blocked by Windows, or that load a DLL from Temp, Downloads or a user profile; shows whether you get the Windows 11 menu or the classic full menu, warns when more than 15 icon overlay handlers are registered (Windows loads only 15), and ends with plain-English findings | Read-only | No |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -368,6 +369,34 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DriverReport.ps1"
 | `-CsvPath <file>` | Export every driver in use with its old and unsigned flags to CSV |
 
 Works without admin and needs no extra modules. **Changes nothing** and makes no network calls. An unused driver package can still be needed for something you only plug in now and then, like a printer or a dock, so remove only the ones listed as replaced.
+
+### Get-ContextMenuReport.ps1
+
+Answers "why is right-click in File Explorer slow, hanging, or full of junk?" Archive tools, cloud sync apps, graphics programs and antivirus all add entries to the right-click menu, and each one loads its own DLL into Explorer when you right-click. A DLL that is slow, broken or left behind by an app you uninstalled can make the menu lag or crash Explorer.
+
+The script reads the right-click registrations in the registry and lists three kinds of entries:
+
+- **Menu entries (shell extensions):** context menu handlers for all files, files and folders, folders, folder backgrounds and drives. `-AllFileTypes` also scans handlers registered for single file types such as `.zip` or `.pdf`.
+- **Menu commands (registry verbs):** plain registry commands such as "Open with Editor". Windows' own built-in commands are hidden unless you pass `-ShowBuiltIn`.
+- **Icon overlays:** the small badges on icons (sync status, shortcuts). Windows loads at most 15 overlay handlers, in alphabetical order with leading spaces first, so any extras never show up.
+
+For each entry it finds the program file behind it (through its CLSID, command line or `DelegateExecute`) and checks whether the file still exists, whether it's digitally signed and by whom, whether it sits in Temp, Downloads, a user profile, Public or a network share, and whether Windows has it on its blocked shell extensions list. It also tells you whether you get the Windows 11 right-click menu or the classic full menu, and whether a policy makes Explorer load only approved shell extensions. Each row is rated **OK**, **Info**, **Warn** or **Risk**, and numbered findings come last, worst first.
+
+```powershell
+# Right-click menu report
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ContextMenuReport.ps1"
+
+# Also scan single file types, show built-in Windows commands, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ContextMenuReport.ps1" -AllFileTypes -ShowBuiltIn -CsvPath "$env:USERPROFILE\Desktop\context-menu.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-AllFileTypes` | Also list context menu handlers registered for single file types (for example `.zip`, `.pdf`) under `HKEY_CLASSES_ROOT` and `SystemFileAssociations` |
+| `-ShowBuiltIn` | Also show Windows' own built-in menu commands (Open, Print, Pin to Start and so on) |
+| `-CsvPath <file>` | Save every entry with its status, program file, signature and issues to a CSV |
+
+Read-only: it never changes the registry or turns menu entries on or off, makes no network calls, and writes nothing unless you pass `-CsvPath`. Works without admin. Fixes are printed as suggestions; if you remove a leftover registry key yourself, export it first. Entries that newer Store-style apps add to the Windows 11 menu through their app package aren't stored in these registry keys, so they aren't listed.
 
 ---
 
