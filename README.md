@@ -24,6 +24,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
 | [Get-ActiveConnections.ps1](03_Utilities/Get-ActiveConnections.ps1) | 03 Utilities | Shows which programs have network connections right now, whether each remote end is this PC, your LAN or the internet, whether the program is signed, and plain-English findings | Read-only | Optional |
+| [Measure-WebsiteSpeed.ps1](03_Utilities/Measure-WebsiteSpeed.ps1) | 03 Utilities | Times each step of loading a website (DNS lookup, connect, HTTPS handshake, server wait, download) over several attempts, shows the address used, HTTP status, redirects and certificate expiry, then says whether a slow site is your DNS, your connection, something inspecting HTTPS, or the site itself; compares several sites side by side | Read-only; only contacts the URLs you name | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -492,6 +493,39 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-ActiveConnections.p
 | `-CsvPath <file>` | Export every connection to CSV |
 
 Makes no network calls unless you pass `-Resolve`. Works without admin; run as admin for the paths and signatures of system processes. **Changes nothing.**
+
+### Measure-WebsiteSpeed.ps1
+
+Answers "is it me or the website?" It opens the address the way a browser starts to and times every step separately, repeating a few times so one bad attempt doesn't skew things:
+
+- **DNS lookup:** turning the name into an address. The first lookup is the real one; later ones come from the cache.
+- **Connect:** the TCP handshake, which shows network distance and Wi-Fi quality.
+- **TLS handshake:** the HTTPS setup. If it's much slower than Connect, antivirus HTTPS scanning, a VPN or a proxy is often the cause.
+- **Server wait:** from sending the request to the first byte back. If this is the slow part, the site is slow, not your PC.
+- **Download:** the rest of the page, plus a one-connection speed estimate for big pages.
+
+For each URL you get the address used (IPv4 or IPv6), HTTP status and redirect, TLS version and certificate expiry, a min / median / max table, and numbered findings. With several URLs it ends with a comparison table. It connects directly even when Windows has a proxy set (and tells you so), and it fetches only the one URL, not images or scripts.
+
+```powershell
+# Quick check of one site
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Measure-WebsiteSpeed.ps1" -Url example.com
+
+# Compare two sites, 10 attempts each, follow redirects and save every attempt to a CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Measure-WebsiteSpeed.ps1" -Url "https://www.microsoft.com,https://www.wikipedia.org" -Count 10 -FollowRedirect -CsvPath "$env:USERPROFILE\Desktop\site-speed.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Url 'a','b'` | Addresses to test (required); `https://` is added if missing; a comma-separated string also works |
+| `-Count <n>` | Attempts per URL (default 5) |
+| `-TimeoutSec <n>` | Give up on a step after this many seconds (default 10) |
+| `-IPv4` / `-IPv6` | Only use that kind of address |
+| `-FollowRedirect` | Test the final address if the URL redirects (up to 5 hops) |
+| `-MaxKB <n>` | Stop downloading after this many KB per attempt (default 5120) |
+| `-SlowServerMs <n>` | Call the server slow above this median wait (default 800) |
+| `-CsvPath <file>` | Save every timed attempt to a CSV |
+
+Only contacts the URLs you name (and their redirect targets with `-FollowRedirect`), using your normal DNS. Works without admin. **Changes nothing**, and writes nothing unless you pass `-CsvPath`.
 
 ---
 
