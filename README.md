@@ -24,6 +24,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
 | [Get-ActiveConnections.ps1](03_Utilities/Get-ActiveConnections.ps1) | 03 Utilities | Shows which programs have network connections right now, whether each remote end is this PC, your LAN or the internet, whether the program is signed, and plain-English findings | Read-only | Optional |
+| [Get-PathReport.ps1](03_Utilities/Get-PathReport.ps1) | 03 Utilities | Audits the system and user PATH for missing folders, duplicates, quotes, empty and relative entries, unset variables, network paths, system PATH folders that normal users can write to or that sit in one user's profile, and commands shadowed by an earlier folder (including tools overriding built-in Windows commands and the Store "python" alias), then prints findings with fixes and an optional cleaned PATH to paste in yourself | Read-only | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -492,6 +493,35 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-ActiveConnections.p
 | `-CsvPath <file>` | Export every connection to CSV |
 
 Makes no network calls unless you pass `-Resolve`. Works without admin; run as admin for the paths and signatures of system processes. **Changes nothing.**
+
+### Get-PathReport.ps1
+
+PATH is the list of folders Windows searches when you type a command, and every installer adds to it while few clean up. This script reads the saved system and user PATH (with `%VARIABLES%` kept as written) in the order Windows searches them and rates each entry **OK**, **Info**, **Warn** or **Risk**:
+
+- **Broken:** folders that no longer exist, `%VARIABLES%` that aren't set, empty entries, quotes, stray spaces and network paths that slow every command when you're offline.
+- **Duplicates:** the same folder listed twice, even with different case or a trailing `\`.
+- **Unsafe:** relative entries like `.` or `bin` (searched from whatever folder you're in), system PATH folders that Users, Authenticated Users, Everyone or INTERACTIVE can write to (Risk when they come before System32, since any program can drop files there that other accounts and services run), and system PATH folders inside one person's profile.
+- **Shadowed commands:** the same command in more than one folder, so only the first ever runs. It flags non-Windows folders that override built-in commands (a `sort.exe` or `find.exe` ahead of System32) and the Microsoft Store `python` alias hiding your real Python.
+
+It also checks the total length and tells you when the current window is still using an older PATH. Findings come last, worst first, each with a fix.
+
+```powershell
+# Full report
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-PathReport.ps1"
+
+# Show every shadowed command, a suggested cleaned PATH, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-PathReport.ps1" -ShowCommands -ShowCleaned -CsvPath "$env:USERPROFILE\Desktop\path-report.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-ShowCommands` | List every shadowed command, not just the first `-MaxShadowed` |
+| `-MaxShadowed <n>` | How many shadowed commands to list (default 25); overrides of Windows commands are always shown |
+| `-ShowCleaned` | Print a suggested system and user PATH with duplicates, empty entries, quotes and missing local folders removed (never applied) |
+| `-CheckUnc` | Also test whether network (`\\server\share`) entries are reachable (contacts those servers) |
+| `-CsvPath <file>` | Save every PATH entry with its status and issues to a CSV |
+
+Read-only: it never edits PATH, makes no network calls unless you pass `-CheckUnc`, and writes nothing unless you pass `-CsvPath`. Works without admin. To apply a cleaned PATH, paste it into Settings > System > About > Advanced system settings > Environment Variables (the system PATH needs admin). Don't use `setx` for PATH: it cuts the value off at 1024 characters.
 
 ---
 
