@@ -20,6 +20,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-DiskHealth.ps1](02_Performance/Get-DiskHealth.ps1) | 02 Performance | Reports physical disk model, media, health/operational status (incl. predictive failure), volume free space, drive age (power-on hours or PnP first-seen), firmware + storage driver date/version, and SMART-style reliability counters (temp, wear, read/write and uncorrected errors) when available, plus plain-English findings | Read-only | Optional |
 | [Get-CrashHistory.ps1](02_Performance/Get-CrashHistory.ps1) | 02 Performance | Shows what's been crashing over the last 30 days: blue screens with their stop codes, unexpected shutdowns (crash vs. power loss), app crashes and hangs grouped by app and crashing module, WHEA hardware errors and disk errors, plus the Reliability Monitor score and plain-English findings | Read-only | Optional |
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
+| [Get-HiddenSpaceReport.ps1](02_Performance/Get-HiddenSpaceReport.ps1) | 02 Performance | Finds the drive space File Explorer doesn't show: the hibernation, page and swap files, System Restore, Windows.old and upgrade leftovers, the component store (WinSxS), Installer cache, driver store, search index, hang dumps and Windows logs, your Recycle Bins, WSL, Docker, Hyper-V, VirtualBox, VMware and Android emulator disks, iPhone backups, Outlook and Teams caches, and developer and AI model caches (npm, pip, NuGet, Gradle, conda, Hugging Face, Ollama and more), then says how to shrink each one | Read-only | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -368,6 +369,33 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DriverReport.ps1"
 | `-CsvPath <file>` | Export every driver in use with its old and unsigned flags to CSV |
 
 Works without admin and needs no extra modules. **Changes nothing** and makes no network calls. An unused driver package can still be needed for something you only plug in now and then, like a printer or a dock, so remove only the ones listed as replaced.
+
+### Get-HiddenSpaceReport.ps1
+
+For when C: is nearly full and you can't see what's using it. Most of that space usually hides in a few places File Explorer doesn't show: the hibernation and page files, restore points, a leftover Windows.old, a WSL or Docker virtual disk that grew and never shrank, an old iPhone backup, a huge Outlook mail cache, or package and AI model caches. This script measures each of them, then lists what's worth shrinking with the exact setting or command to do it. It doesn't follow junctions or count OneDrive cloud-only files, and it never prints Outlook file names (they're usually your email address).
+
+Findings cover: low free space, a full-size hibernation file, a page file set by hand far bigger than what's been used, System Restore using over 10 GB, Windows.old and upgrade temp folders, a component store Windows says needs cleanup, a large search index, hang dumps and runaway CBS logs, a Recycle Bin over 1 GB, virtual disks over 10 GB, iPhone backups not updated in six months, Outlook caches over 10 GB or unused for six months, and any developer or model cache over 2 GB. Temp files, browser caches and the Windows Update cache are covered by Clear-TempAndCache.ps1.
+
+```powershell
+# See where the hidden space went (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1"
+
+# As admin: also measure restore points and the real size of WinSxS
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1" -AnalyzeComponentStore
+
+# Show every row, even small ones, and save them to a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1" -All -CsvPath "$env:USERPROFILE\Desktop\hidden-space.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Drive <letter>` | Drive to check for system files, restore points and upgrade leftovers (default: the Windows drive) |
+| `-MinMB <n>` | Hide rows smaller than this many MB (default 100) |
+| `-All` | Show every row, including small ones and places not found on this PC |
+| `-AnalyzeComponentStore` | As admin, run DISM's read-only component store analysis (takes a minute or two) |
+| `-CsvPath <file>` | Export every row: group, item, path, size, files, status, note and fix |
+
+Read-only: it deletes nothing, changes no settings and makes no network calls; every fix is printed for you to run yourself. Without admin, System Restore, reserved storage, the component store and a few Windows folders show as "Admin needed" or partly measured.
 
 ---
 
