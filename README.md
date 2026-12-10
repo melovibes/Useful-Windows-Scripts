@@ -37,6 +37,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Find-RemoteAccess.ps1](04_Security/Find-RemoteAccess.ps1) | 04 Security | Shows every way someone could remotely see or control this PC: Remote Desktop (with NLA, firewall and allowed users), Remote Assistance, Quick Assist, OpenSSH Server and its authorized keys, WinRM, Remote Registry, plus remote-control, support and RMM apps such as TeamViewer, AnyDesk, ScreenConnect, RustDesk and VNC, with install date, whether they start with Windows and which ports they listen on; flags recently installed ones as a possible tech-support scam; also checks for unsigned or user-folder programs listening or holding outbound connections, proxy and VPN settings, portproxy relays, unexpected tunnel adapters, known tunnel and bandwidth-sharing tools (ngrok, cloudflared, frp, Chisel, Tor, reverse SSH, Honeygain and similar), and inbound firewall rules for programs in user folders | Read-only | Optional |
 | [Get-SignInHistory.ps1](04_Security/Get-SignInHistory.ps1) | 04 Security | Shows who signed in to this PC over the last two weeks and how (at the keyboard, unlock, Remote Desktop, cached, RunAs) with where remote sign-ins came from, failed password attempts grouped by account, source and reason, lockouts, accounts created, deleted, enabled or renamed, members added to Administrators, and a cleared Security log; also lists local accounts with admin rights and last sign-in, how far back the log goes and whether failed sign-ins are being recorded | Read-only | Optional (needed for failed sign-ins and account changes) |
 | [Get-DefenderReport.ps1](04_Security/Get-DefenderReport.ps1) | 04 Security | Deep-dive into Microsoft Defender Antivirus: running mode (normal or passive behind another antivirus), real-time, behavior, download and script scanning, cloud protection, sample submission, PUA blocking, network and tamper protection, engine/platform/signature versions with signature and scan age; lists exclusions and flags risky ones (whole drives, Temp/Downloads/AppData, .exe/.ps1 extensions, powershell.exe); recent detections with what Defender did and whether it worked, allowed threats and failed removals; Defender log warnings (protection turned off, exclusion changes, tamper attempts, failed updates and scans, ASR/Controlled Folder Access/network protection blocks); and Attack Surface Reduction rules by name | Read-only | Optional (needed to see exclusions) |
+| [Find-RiskyCertificates.ps1](04_Security/Find-RiskyCertificates.ps1) | 04 Security | Lists every trusted root certificate that didn't come from Windows' own root program, says what each one probably is (adware like Superfish, a developer proxy like Fiddler, antivirus HTTPS scanning, a company or school web filter, home-lab gear) and flags the dangerous ones: a trusted root or CA whose private key is on this PC, roots added only for your user, roots pushed by policy on a home PC, recently issued unknown roots, weak or expired ones; also checks Trusted Publishers and whether automatic root updates are turned off | Read-only | No |
 | [Backup-Folders.ps1](05_Backup/Backup-Folders.ps1) | 05 Backup | Backs up Desktop, Documents, Pictures and other folders to a USB drive or NAS with robocopy, copying only new and changed files | Preview by default; never deletes unless `-Mirror` and you type YES | No |
 | [Test-BackupHealth.ps1](05_Backup/Test-BackupHealth.ps1) | 05 Backup | Checks System Restore, File History, OneDrive folder backup, system images, the recovery environment, BitLocker recovery keys and your own backup drive or NAS, then shows what isn't backed up and how to fix it | Read-only | Optional |
 | [Export-PCSnapshot.ps1](05_Backup/Export-PCSnapshot.ps1) | 05 Backup | Saves a dated "how this PC is set up" snapshot for rebuilding after a reset or on a new PC: a `winget import` file, every installed desktop and Store app, PowerShell modules, printers, mapped drives, user PATH, fonts you added, Windows features and a system summary, plus restore steps; can copy browser bookmarks, zip it, and show apps added, removed or updated since an older snapshot | Changes nothing; writes only the snapshot folder; never saves passwords, keys or variable values | Optional |
@@ -834,6 +835,30 @@ powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-DefenderReport.ps1" 
 | `-HtmlPath <file>` | Also save status, findings, detections, events and exclusions as a simple HTML page |
 
 Changes nothing: it never updates signatures, starts a scan, removes an exclusion or turns a setting on, and fixes are printed as suggestions (a Windows Security click path or a PowerShell command to run yourself). Makes no network calls. Works without admin, but exclusions are hidden until you run it as admin. If Defender is missing, not running or in passive mode, it says so and shows what it can.
+
+### Find-RiskyCertificates.ps1
+
+Every HTTPS padlock depends on the "trusted root" certificates Windows keeps. Adware (Superfish, eDellRoot), antivirus HTTPS scanning, company web filters, developer proxies (Fiddler, mitmproxy, Burp) and malware all work by adding their own root there, and whoever holds that root's private key can make a certificate for any website that your browser accepts without a warning. This script reads the PC and user certificate stores, sets aside everything that came from Windows' root program or ships with Windows, and explains the rest.
+
+Each leftover root gets a level and a reason: **High** for a known adware root or any trusted root or intermediate CA whose private key is stored on this PC; **Medium** for developer proxies, web filters, unknown roots (more so if added only for your user, which needs no admin, or issued in the last year) and policy-pushed roots on a PC that isn't on a domain; **Low** for antivirus scanning roots, home-lab CAs (pfSense, OPNsense, UniFi, Synology and similar), copies of public CAs added by installers, SHA-1 or small keys, and non-Microsoft Trusted Publishers. It also checks whether automatic root updates are turned off by policy, when Windows last refreshed its root list, and whether the Untrusted Certificates list is filled. Each finding says how to export and remove the certificate in certlm.msc or certmgr.msc if you don't want it.
+
+```powershell
+# Check trusted roots, intermediate CAs and trusted publishers (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-RiskyCertificates.ps1"
+
+# Also list every root that came from Windows
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-RiskyCertificates.ps1" -All
+
+# Save every certificate checked to a CSV
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-RiskyCertificates.ps1" -CsvPath "$env:USERPROFILE\Desktop\certs.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | Also list roots from Windows' root program and roots that ship with Windows |
+| `-CsvPath <file>` | Export every certificate checked: store, source, name, issue and expiry dates, private key on this PC, signature, key size, thumbprint, level and reason |
+
+Read-only: it never adds, removes or changes a certificate and makes no network calls. Names can be faked, so a root that only looks like a well-known company is still checked for a private key, weak crypto and a recent issue date. Firefox keeps its own certificate list; Chrome, Edge and most apps use the Windows one.
 
 ---
 
