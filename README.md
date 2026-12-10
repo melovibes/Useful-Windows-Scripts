@@ -20,10 +20,17 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-DiskHealth.ps1](02_Performance/Get-DiskHealth.ps1) | 02 Performance | Reports physical disk model, media, health/operational status (incl. predictive failure), volume free space, drive age (power-on hours or PnP first-seen), firmware + storage driver date/version, and SMART-style reliability counters (temp, wear, read/write and uncorrected errors) when available, plus plain-English findings | Read-only | Optional |
 | [Get-CrashHistory.ps1](02_Performance/Get-CrashHistory.ps1) | 02 Performance | Shows what's been crashing over the last 30 days: blue screens with their stop codes, unexpected shutdowns (crash vs. power loss), app crashes and hangs grouped by app and crashing module, WHEA hardware errors and disk errors, plus the Reliability Monitor score and plain-English findings | Read-only | Optional |
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
+| [Find-Bloatware.ps1](02_Performance/Find-Bloatware.ps1) | 02 Performance | Finds preinstalled, promoted and trial apps (Store games and promos, Microsoft extras, Xbox apps, OEM utilities, trial antivirus and OEM desktop bundles) and sorts each into Safe to remove, Optional or Check first, with size and whether it's running right now; also lists apps provisioned for every new account and the Windows settings that silently install suggested apps or show ads in Start, the lock screen and Widgets | Read-only; `-Remove` asks you to type YES, then asks about each Store app and removes only the ones you pick, for your account only | No (Optional to see apps provisioned for new accounts) |
+| [Get-HiddenSpaceReport.ps1](02_Performance/Get-HiddenSpaceReport.ps1) | 02 Performance | Finds the drive space File Explorer doesn't show: the hibernation, page and swap files, System Restore, Windows.old and upgrade leftovers, the component store (WinSxS), Installer cache, driver store, search index, hang dumps and Windows logs, your Recycle Bins, WSL, Docker, Hyper-V, VirtualBox, VMware and Android emulator disks, iPhone backups, Outlook and Teams caches, and developer and AI model caches (npm, pip, NuGet, Gradle, conda, Hugging Face, Ollama and more), then says how to shrink each one | Read-only | Optional |
+| [Get-MemoryReport.ps1](02_Performance/Get-MemoryReport.ps1) | 02 Performance | Answers "is my RAM enough, set up right and healthy?": each memory stick with its slot, size, maker, part number, DDR type and rated vs running speed, slots free and the most the board supports, a single- or dual-channel hint, installed vs usable memory, commit charge, cache and compression, the page file, the apps holding the most memory, and Windows Memory Diagnostic results, low memory warnings, WHEA memory errors and out-of-memory crashes, plus plain-English findings | Read-only | Optional |
+| [Get-ThermalReport.ps1](02_Performance/Get-ThermalReport.ps1) | 02 Performance | Shows whether the PC is running hot or slowing its CPU to cool off: live CPU speed versus rated speed (average, lowest, highest, and whether it drops under load), thermal zone temperatures and passive limits, firmware throttling and thermal warnings from the last week, power plan and power mode settings that cap CPU speed, battery vs. plugged in, and NVIDIA GPU temperature when available, plus plain-English findings; optional `-Stress` loads every core during the sample | Read-only; `-Stress` only runs busy loops for the sample time | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
 | [Get-ActiveConnections.ps1](03_Utilities/Get-ActiveConnections.ps1) | 03 Utilities | Shows which programs have network connections right now, whether each remote end is this PC, your LAN or the internet, whether the program is signed, and plain-English findings | Read-only | Optional |
+| [Get-WifiSurvey.ps1](03_Utilities/Get-WifiSurvey.ps1) | 03 Utilities | Surveys the Wi-Fi around you: your connection's band, channel, signal (with approximate dBm), link rate and Wi-Fi standard versus what your adapter supports; every access point using your network name (router, mesh nodes, extenders) with how busy each says it is; every nearby network; how crowded each 2.4, 5 and 6 GHz channel is and the least crowded choice; flags weak signal, being stuck on 2.4 GHz or a farther access point, overlapping channels, old security and look-alike "evil twin" access points; optional watch mode logs signal, dropouts and roams over time | Read-only | No |
+| [Get-NetworkDropHistory.ps1](03_Utilities/Get-NetworkDropHistory.ps1) | 03 Utilities | Shows when and why the PC lost its connection over the last days: Wi-Fi drops with the reason Windows logged (weak signal, roaming, driver, you) and failed connects per network, Ethernet link drops and adapter resets, DHCP failures, DNS timeouts, IP conflicts and the longest stretches with no network at all; leaves out drops caused by sleep, wake and shutdown, spots drops that happen at the same hour every day, and explains what the pattern points to | Read-only | No |
+| [Get-PathReport.ps1](03_Utilities/Get-PathReport.ps1) | 03 Utilities | Audits the system and user PATH for missing folders, duplicates, quotes, empty and relative entries, unset variables, network paths, system PATH folders that normal users can write to or that sit in one user's profile, and commands shadowed by an earlier folder (including tools overriding built-in Windows commands and the Store "python" alias), then prints findings with fixes and an optional cleaned PATH to paste in yourself | Read-only | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -35,9 +42,15 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Find-RemoteAccess.ps1](04_Security/Find-RemoteAccess.ps1) | 04 Security | Shows every way someone could remotely see or control this PC: Remote Desktop (with NLA, firewall and allowed users), Remote Assistance, Quick Assist, OpenSSH Server and its authorized keys, WinRM, Remote Registry, plus remote-control, support and RMM apps such as TeamViewer, AnyDesk, ScreenConnect, RustDesk and VNC, with install date, whether they start with Windows and which ports they listen on; flags recently installed ones as a possible tech-support scam; also checks for unsigned or user-folder programs listening or holding outbound connections, proxy and VPN settings, portproxy relays, unexpected tunnel adapters, known tunnel and bandwidth-sharing tools (ngrok, cloudflared, frp, Chisel, Tor, reverse SSH, Honeygain and similar), and inbound firewall rules for programs in user folders | Read-only | Optional |
 | [Get-SignInHistory.ps1](04_Security/Get-SignInHistory.ps1) | 04 Security | Shows who signed in to this PC over the last two weeks and how (at the keyboard, unlock, Remote Desktop, cached, RunAs) with where remote sign-ins came from, failed password attempts grouped by account, source and reason, lockouts, accounts created, deleted, enabled or renamed, members added to Administrators, and a cleared Security log; also lists local accounts with admin rights and last sign-in, how far back the log goes and whether failed sign-ins are being recorded | Read-only | Optional (needed for failed sign-ins and account changes) |
 | [Get-DefenderReport.ps1](04_Security/Get-DefenderReport.ps1) | 04 Security | Deep-dive into Microsoft Defender Antivirus: running mode (normal or passive behind another antivirus), real-time, behavior, download and script scanning, cloud protection, sample submission, PUA blocking, network and tamper protection, engine/platform/signature versions with signature and scan age; lists exclusions and flags risky ones (whole drives, Temp/Downloads/AppData, .exe/.ps1 extensions, powershell.exe); recent detections with what Defender did and whether it worked, allowed threats and failed removals; Defender log warnings (protection turned off, exclusion changes, tamper attempts, failed updates and scans, ASR/Controlled Folder Access/network protection blocks); and Attack Surface Reduction rules by name | Read-only | Optional (needed to see exclusions) |
+| [Find-RiskyCertificates.ps1](04_Security/Find-RiskyCertificates.ps1) | 04 Security | Lists every trusted root certificate that didn't come from Windows' own root program, says what each one probably is (adware like Superfish, a developer proxy like Fiddler, antivirus HTTPS scanning, a company or school web filter, home-lab gear) and flags the dangerous ones: a trusted root or CA whose private key is on this PC, roots added only for your user, roots pushed by policy on a home PC, recently issued unknown roots, weak or expired ones; also checks Trusted Publishers and whether automatic root updates are turned off | Read-only | No |
+| [Get-FirewallReport.ps1](04_Security/Get-FirewallReport.ps1) | 04 Security | Audits Windows Defender Firewall: each profile (Domain, Private, Public) on or off with its default inbound and outbound action, notifications and logging, which profile your connected networks use (network names hidden), third-party firewalls registered with Security Center, settings and rules set by Group Policy or MDM, and every enabled inbound allow rule grouped and flagged when it applies on Public networks, opens a risky port (RDP, SMB, SSH, VNC, WinRM and more) to any address, points to a program that no longer exists, allows any program on any port, or isn't from Microsoft; optional outbound rules, plus plain-English findings with commands to run yourself | Read-only | Optional |
+| [Find-ExposedSecrets.ps1](04_Security/Find-ExposedSecrets.ps1) | 04 Security | Finds secrets left lying around in your own folders (Desktop, Documents, Downloads, Pictures, OneDrive and other synced folders, the Public folder, your profile and any -Path): password, recovery-code and seed-phrase files, browser and password manager exports, .env, .npmrc, .pypirc, .git-credentials, .netrc, AWS/Azure/Google Cloud credentials and service-account keys, kube and Docker config, SSH/PEM/PuTTY private keys without a passphrase, .pfx files, .rdp files with saved passwords, unattend.xml passwords, secrets typed into PowerShell history, and well-known API key formats (AWS, GitHub, Slack, Stripe, Google and more) in small text files; raises the risk when a file is synced, shared, in Public or readable by Everyone, never prints the secrets (masked hints only), and ends with plain-English next steps | Read-only | No |
+| [Get-UsbHistory.ps1](04_Security/Get-UsbHistory.ps1) | 04 Security | Shows every USB drive, external disk (including UASP), card reader, USB CD/DVD drive, phone and camera this PC remembers, with first installed, last plugged in and last removed dates, whether it's connected now, drive letter and size (serials masked to the last 4); lists keyboards and mice and flags possible "BadUSB" keystroke-injection gadgets (a USB keyboard that is new, shares hardware with a USB drive, or more keyboards than usual); builds a timeline of arrivals and removals from the event logs; and checks AutoRun/AutoPlay, removable storage deny policies, the USB storage driver, BitLocker To Go write requirement and write protection, with plain-English findings | Read-only | No |
+| [Get-HardeningReport.ps1](04_Security/Get-HardeningReport.ps1) | 04 Security | Checks the deeper Windows settings that protect saved passwords and stop malware spreading between PCs: LSA protection, Credential Guard, WDigest plain-text passwords, stored LM hashes, NTLM level, remote admin with local accounts, memory integrity, the vulnerable driver blocklist, Smart App Control, SmartScreen, LLMNR and NetBIOS name lookups, SMB signing, insecure guest file sharing, anonymous access, proxy auto-detect (WPAD), the PowerShell 2.0 engine, script block logging and Windows Script Host, each rated OK/Info/Warn/Risk with plain-English fixes | Read-only | No |
 | [Backup-Folders.ps1](05_Backup/Backup-Folders.ps1) | 05 Backup | Backs up Desktop, Documents, Pictures and other folders to a USB drive or NAS with robocopy, copying only new and changed files | Preview by default; never deletes unless `-Mirror` and you type YES | No |
 | [Test-BackupHealth.ps1](05_Backup/Test-BackupHealth.ps1) | 05 Backup | Checks System Restore, File History, OneDrive folder backup, system images, the recovery environment, BitLocker recovery keys and your own backup drive or NAS, then shows what isn't backed up and how to fix it | Read-only | Optional |
 | [Export-PCSnapshot.ps1](05_Backup/Export-PCSnapshot.ps1) | 05 Backup | Saves a dated "how this PC is set up" snapshot for rebuilding after a reset or on a new PC: a `winget import` file, every installed desktop and Store app, PowerShell modules, printers, mapped drives, user PATH, fonts you added, Windows features and a system summary, plus restore steps; can copy browser bookmarks, zip it, and show apps added, removed or updated since an older snapshot | Changes nothing; writes only the snapshot folder; never saves passwords, keys or variable values | Optional |
+| [Export-DriverBackup.ps1](05_Backup/Export-DriverBackup.ps1) | 05 Backup | Backs up the third-party drivers on this PC (network, graphics, audio, storage controllers, Bluetooth, chipset, USB, printers, cameras) so you can put them back after a reset, a clean install or on a new drive: previews every driver package with its provider, version, date, signer, the device using it and its size, then with `-Destination` exports each one with `pnputil` into named folders plus an inventory CSV and plain-English restore steps; warns when the backup is on the Windows disk, checks free space, and can export only in-use drivers or chosen classes and zip the result | Preview by default; with `-Destination` writes only a new backup folder; never changes installed drivers | To export |
 | [Compare-BackupCopy.ps1](05_Backup/Compare-BackupCopy.ps1) | 05 Backup | Compares your folders with their copy on a backup drive or NAS and shows what's missing, out of date, a different size, or only in the backup, hash-checks a sample of files (or all of them) to catch silent damage, and totals how much of your data is actually backed up, with plain-English findings; understands the Backup-Folders.ps1 layout and skips OneDrive cloud-only files | Read-only | No |
 
 ## 📂 Categories
@@ -370,6 +383,111 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DriverReport.ps1"
 
 Works without admin and needs no extra modules. **Changes nothing** and makes no network calls. An unused driver package can still be needed for something you only plug in now and then, like a printer or a dock, so remove only the ones listed as replaced.
 
+### Find-Bloatware.ps1
+
+A new Windows 11 PC, or one that just took a feature update, comes with apps most people never open: Candy Crush and Solitaire pinned to Start, TikTok and Disney+ promos, News, Weather and Tips, a McAfee or Norton trial, and the PC maker's own utilities. Some sit in the background using memory, and Windows keeps quietly adding more. This script lists what's there and tells you what's safe to remove.
+
+Each app is sorted into **Safe to remove** (games, promos and ad-supported apps), **Optional** (Microsoft extras that are fine to remove if you don't use them, such as News, Weather, Tips, Clipchamp, Maps, Feedback Hub and personal Teams) or **Check first** (things some people rely on: Xbox apps needed for Game Pass and some PC games, Phone Link, Dolby Access, OEM utilities like HP Support Assistant, Dell SupportAssist and Lenovo Vantage that deliver driver and BIOS updates, and trial antivirus that may be your only antivirus). For Store apps it shows the size of the install folder and whether the app is running right now. Desktop trialware and OEM bundles from Programs and Features are listed with their size. Run as admin to also see apps provisioned for every new account, which come back for each new user even after you remove your own copy. Last, it checks the settings that let Windows install suggested apps without asking, show suggestions in Start, tips notifications, the "welcome experience" after updates, lock screen fun facts and Widgets, then ends with a numbered list of what to do first.
+
+```powershell
+# Report only (nothing is changed)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Find-Bloatware.ps1"
+
+# Show every removable Store app, not just known bloatware, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Find-Bloatware.ps1" -All -CsvPath "$env:USERPROFILE\Desktop\apps.csv"
+
+# Pick which Store apps to remove, one by one
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Find-Bloatware.ps1" -Remove
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | List every removable Store app for your account, not just known bloatware (framework, resource and system packages are always skipped) |
+| `-NoSize` | Skip measuring each app's install folder (faster) |
+| `-Remove` | After you type YES, asks about each matched Store app (y/N) and removes the ones you pick for your account only; they can be reinstalled from the Microsoft Store |
+| `-CsvPath <file>` | Export every app and setting found, with level, size, note and the command or click path to remove or turn it off |
+
+Read-only unless you pass `-Remove`. Even then it only removes Store apps for your own account, the same as right-click > Uninstall in Start. It never removes provisioned packages, desktop programs or system packages, and never changes a setting; for those it prints the command or Settings click path for you to use yourself. Makes no network calls. A mock test (`Test-Find-Bloatware.ps1`) checks the report and the removal prompts without touching real apps.
+
+### Get-HiddenSpaceReport.ps1
+
+For when C: is nearly full and you can't see what's using it. Most of that space usually hides in a few places File Explorer doesn't show: the hibernation and page files, restore points, a leftover Windows.old, a WSL or Docker virtual disk that grew and never shrank, an old iPhone backup, a huge Outlook mail cache, or package and AI model caches. This script measures each of them, then lists what's worth shrinking with the exact setting or command to do it. It doesn't follow junctions or count OneDrive cloud-only files, and it never prints Outlook file names (they're usually your email address).
+
+Findings cover: low free space, a full-size hibernation file, a page file set by hand far bigger than what's been used, System Restore using over 10 GB, Windows.old and upgrade temp folders, a component store Windows says needs cleanup, a large search index, hang dumps and runaway CBS logs, a Recycle Bin over 1 GB, virtual disks over 10 GB, iPhone backups not updated in six months, Outlook caches over 10 GB or unused for six months, and any developer or model cache over 2 GB. Temp files, browser caches and the Windows Update cache are covered by Clear-TempAndCache.ps1.
+
+```powershell
+# See where the hidden space went (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1"
+
+# As admin: also measure restore points and the real size of WinSxS
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1" -AnalyzeComponentStore
+
+# Show every row, even small ones, and save them to a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1" -All -CsvPath "$env:USERPROFILE\Desktop\hidden-space.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Drive <letter>` | Drive to check for system files, restore points and upgrade leftovers (default: the Windows drive) |
+| `-MinMB <n>` | Hide rows smaller than this many MB (default 100) |
+| `-All` | Show every row, including small ones and places not found on this PC |
+| `-AnalyzeComponentStore` | As admin, run DISM's read-only component store analysis (takes a minute or two) |
+| `-CsvPath <file>` | Export every row: group, item, path, size, files, status, note and fix |
+
+Read-only: it deletes nothing, changes no settings and makes no network calls; every fix is printed for you to run yourself. Without admin, System Restore, reserved storage, the component store and a few Windows folders show as "Admin needed" or partly measured.
+
+### Get-MemoryReport.ps1
+
+Answers "is my RAM enough, set up right and healthy?" before you buy more memory or after a "your computer is low on memory" warning. It lists each stick with its slot, size, maker, part number, DDR type and rated vs running speed (serial numbers are never read out), shows how many slots are free and the most the board supports, and hints whether the memory runs in single or dual channel. It compares installed and usable memory, shows what's in use, committed, cached and compressed right now, reads the page file setup and how full it has been since boot, and lists the apps holding the most memory. Last, it checks the event logs for Windows Memory Diagnostic results, low virtual memory warnings (with the apps that used the most each time), WHEA memory errors and apps that crashed out of memory, and ends with a numbered list of what to fix.
+
+Findings cover: 8 GB or less with high commit, commit charge near the limit, low available memory, low virtual memory warnings, Memory Diagnostic errors (or no run on record), WHEA memory errors, out-of-memory crashes, a single stick or sticks sharing one channel, mismatched sticks, memory running well below its rated speed (XMP/EXPO off), free slots for an upgrade with the board's maximum, a page file that's off, tiny or nearly full, memory compression turned off, and a large amount reserved by hardware. For a live view of which app keeps growing, use Get-ResourceHogs.ps1; blue screens are covered by Get-CrashHistory.ps1.
+
+```powershell
+# RAM sticks, current use, page file, top apps, health history and findings
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1"
+
+# Look back a year and print every memory event found (as admin, also shows the memory compression setting)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1" -Days 365 -All
+
+# Show the top 20 apps and save everything to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1" -Top 20 -CsvPath "$env:USERPROFILE\Desktop\memory.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <n>` | How many days of event logs to check, 1 to 3650 (default 90) |
+| `-Top <n>` | Apps in the top memory list, 1 to 100 (default 10) |
+| `-All` | Also print every memory event found (test results, low memory warnings, WHEA memory errors, out-of-memory crashes), newest first |
+| `-CsvPath <file>` | Export sticks, top apps, events, summary values and findings to one CSV with a Section column |
+
+Read-only: it changes no settings, makes no network calls and never starts the memory test itself; to test the RAM, run `mdsched.exe` and pick "Restart now and check for problems". Without admin, the memory compression setting shows as "Admin needed".
+
+### Get-ThermalReport.ps1
+
+Answers "why does my PC get slow after it's been working for a while?" Laptops and small desktops slow the CPU down when they get too hot or when power is limited, and Windows doesn't tell you. This script watches the CPU for 15 seconds (or `-Seconds`) and shows its actual speed as a percentage of its rated speed (above 100% means turbo), how busy it was, and whether the speed fell as the load went on. It lists every thermal zone Windows exposes with its temperature and "passive limit" (below 100% means Windows is throttling the CPU to cool it), and marks zones whose value never changes as probable placeholders.
+
+It also counts how often firmware limited the CPU speed in the last 7 days (or `-Days`) and for how long, plus any thermal warnings Windows logged, and checks the power settings that quietly cap speed: the power plan's maximum and minimum processor state, the Windows power mode (Best power efficiency, Balanced, Best performance) and whether you're on battery. If an NVIDIA GPU is present it adds GPU temperature, load and clock from `nvidia-smi`. It starts with a summary and ends with numbered findings and what to do about each. Throttling only shows under load, so run it during a game or big job, or add `-Stress` to keep every core busy during the sample.
+
+```powershell
+# Watch the CPU for 15 seconds and check the last week of throttling
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1"
+
+# Load every core for a minute and see whether the CPU slows down as it heats up
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1" -Stress -Seconds 60
+
+# Check a month of history and save everything to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1" -Days 30 -CsvPath "$env:USERPROFILE\Desktop\thermal.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Seconds <5-120>` | How long to watch the CPU (default 15) |
+| `-Days <1-365>` | How many days of the System log to check for throttling (default 7) |
+| `-Stress` | Keep every logical core busy during the sample so throttling shows up; stops on its own when the sample ends, even on Ctrl+C |
+| `-CsvPath <file>` | Save every sample, thermal zone, history count, power setting and finding to a CSV |
+
+Read-only: it changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin; as administrator it also tries `MSAcpi_ThermalZoneTemperature` when the temperature counters are missing. Thermal zones are what the motherboard reports to Windows and are often not the CPU core temperature (some PCs report a fixed placeholder), so the speed and throttling numbers are the main signal. With `-Stress`, expect the fans to spin up.
+
 ---
 
 ## 03_Utilities
@@ -493,6 +611,91 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-ActiveConnections.p
 | `-CsvPath <file>` | Export every connection to CSV |
 
 Makes no network calls unless you pass `-Resolve`. Works without admin; run as admin for the paths and signatures of system processes. **Changes nothing.**
+
+### Get-WifiSurvey.ps1
+
+For "the Wi-Fi is slow or keeps dropping" when `Test-HomeNetwork.ps1` says the router and internet are fine. It asks the Wi-Fi adapter for a fresh scan and shows your connection (band, channel, signal as a percent and approximate dBm, link rate, Wi-Fi standard and the best standard your adapter supports), then every access point broadcasting your network name, such as the router, mesh nodes and extenders, with signal, band, channel and how busy each one reports its channel is. Next come all nearby networks sorted by signal, and a channel table for each band: on 2.4 GHz how many other networks overlap channels 1, 6 and 11 (weighted by signal), on 5 GHz how crowded each 80 MHz block is (DFS blocks marked, since they can pause for radar), and what's on 6 GHz.
+
+It ends with plain-English findings: weak or fair signal, being on 2.4 GHz when your 5 GHz network is in range, staying on a far access point when a closer one is available, a busy channel, a 2.4 GHz channel other than 1, 6 or 11, a much less crowded channel, connecting with an older Wi-Fi standard than your adapter supports, a low link rate despite good signal, open, WEP or TKIP security, and an access point using your network name with weaker security (a misconfigured extender or a look-alike "evil twin"). Use `-WatchSeconds` while walking to the dead spot or while the Wi-Fi is acting up to log signal and link rate every few seconds, count dropouts and see when the PC roams between access points.
+
+On Windows 11 24H2 and later, Windows only shows Wi-Fi details to command-line tools when Location is on (Settings > Privacy & security > Location: **Location services** and **Let desktop apps access your location**). The script tells you if that is blocking it and does not change the setting.
+
+```powershell
+# Survey (nothing is changed)
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-WifiSurvey.ps1"
+
+# Also watch the connection for 2 minutes
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-WifiSurvey.ps1" -WatchSeconds 120
+
+# Save every access point (and watch samples) to CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-WifiSurvey.ps1" -WatchSeconds 60 -CsvPath "$env:USERPROFILE\Desktop\wifi.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-WatchSeconds <n>` | Also sample your connection for this many seconds: signal, link rate, access point, dropouts and roams (default 0 = off) |
+| `-Interval <n>` | Seconds between watch samples (default 2) |
+| `-Top <n>` | Nearby access points to show on screen (default 30; CSV has all) |
+| `-NoScan` | Don't ask the adapter for a fresh scan; use what Windows already has |
+| `-CsvPath <file>` | Export every access point found; watch samples go to a second file ending in `-watch.csv` |
+
+Read-only: it never changes settings, Wi-Fi profiles or adapters, never connects or disconnects, and never reads saved Wi-Fi passwords. The only thing it sends is the adapter's normal scan for nearby networks; nothing goes to the internet. Output parsing expects an English Windows display language.
+
+### Get-NetworkDropHistory.ps1
+
+Answers "why does my internet keep dropping?" after it happened. Test-HomeNetwork.ps1 checks the connection right now; this script reads what Windows already logged over the last 7 days (or `-Days`) and puts it on one timeline: Wi-Fi disconnects and the reason Windows gave, failed Wi-Fi connects, Ethernet link drops and adapter resets from your network driver, failures to get an address from the router (DHCP), DNS lookups that timed out, IP address conflicts, and the stretches when no network was connected at all.
+
+Drops right before sleep or shutdown, while the PC is asleep, or right after it wakes are normal, so they're marked `(sleep)` and not counted. The report shows a summary, your adapters with link speed, driver date and whether Windows may turn them off to save power, a per-day bar chart, why Wi-Fi disconnected (out of reach / weak signal, roaming between access points, adapter or driver, sign-in, or you), connects, drops and failures per Wi-Fi network, the longest offline stretches and the most recent problems. It ends with findings, such as frequent weak-signal drops, a cable that keeps losing its link, a network that keeps refusing to connect, DNS timeouts while the connection stayed up, or most drops landing in the same hour of the day (often a router's scheduled reboot).
+
+```powershell
+# The last 7 days of network drops with findings
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-NetworkDropHistory.ps1"
+
+# A month of history, saved to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-NetworkDropHistory.ps1" -Days 30 -CsvPath "$env:USERPROFILE\Desktop\network-drops.csv"
+
+# Replace Wi-Fi names with "Network 1", "Network 2"... before sharing the output
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-NetworkDropHistory.ps1" -HideNetworkNames
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <n>` | How many days back to look, 1 to 60 (default 7) |
+| `-Top <n>` | How many recent problems to list in the timeline (default 25) |
+| `-IncludeSleep` | Also count drops around sleep, wake and shutdown |
+| `-HideNetworkNames` | Show Wi-Fi names as "Network 1", "Network 2"... so the output is safe to share |
+| `-CsvPath <file>` | Save every event and offline stretch to a CSV |
+
+Read-only: it only reads local event logs, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. MAC addresses, IP addresses and device IDs are removed from event text, and the names that failed to resolve in DNS are never shown. Works without admin; if Windows won't let it read a log, it says so, and running as administrator includes it. Windows keeps a limited amount of each log, so on a busy PC the oldest days may be missing.
+
+### Get-PathReport.ps1
+
+PATH is the list of folders Windows searches when you type a command, and every installer adds to it while few clean up. This script reads the saved system and user PATH (with `%VARIABLES%` kept as written) in the order Windows searches them and rates each entry **OK**, **Info**, **Warn** or **Risk**:
+
+- **Broken:** folders that no longer exist, `%VARIABLES%` that aren't set, empty entries, quotes, stray spaces and network paths that slow every command when you're offline.
+- **Duplicates:** the same folder listed twice, even with different case or a trailing `\`.
+- **Unsafe:** relative entries like `.` or `bin` (searched from whatever folder you're in), system PATH folders that Users, Authenticated Users, Everyone or INTERACTIVE can write to (Risk when they come before System32, since any program can drop files there that other accounts and services run), and system PATH folders inside one person's profile.
+- **Shadowed commands:** the same command in more than one folder, so only the first ever runs. It flags non-Windows folders that override built-in commands (a `sort.exe` or `find.exe` ahead of System32) and the Microsoft Store `python` alias hiding your real Python.
+
+It also checks the total length and tells you when the current window is still using an older PATH. Findings come last, worst first, each with a fix.
+
+```powershell
+# Full report
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-PathReport.ps1"
+
+# Show every shadowed command, a suggested cleaned PATH, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-PathReport.ps1" -ShowCommands -ShowCleaned -CsvPath "$env:USERPROFILE\Desktop\path-report.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-ShowCommands` | List every shadowed command, not just the first `-MaxShadowed` |
+| `-MaxShadowed <n>` | How many shadowed commands to list (default 25); overrides of Windows commands are always shown |
+| `-ShowCleaned` | Print a suggested system and user PATH with duplicates, empty entries, quotes and missing local folders removed (never applied) |
+| `-CheckUnc` | Also test whether network (`\\server\share`) entries are reachable (contacts those servers) |
+| `-CsvPath <file>` | Save every PATH entry with its status and issues to a CSV |
+
+Read-only: it never edits PATH, makes no network calls unless you pass `-CheckUnc`, and writes nothing unless you pass `-CsvPath`. Works without admin. To apply a cleaned PATH, paste it into Settings > System > About > Advanced system settings > Environment Variables (the system PATH needs admin). Don't use `setx` for PATH: it cuts the value off at 1024 characters.
 
 ---
 
@@ -779,6 +982,143 @@ powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-DefenderReport.ps1" 
 
 Changes nothing: it never updates signatures, starts a scan, removes an exclusion or turns a setting on, and fixes are printed as suggestions (a Windows Security click path or a PowerShell command to run yourself). Makes no network calls. Works without admin, but exclusions are hidden until you run it as admin. If Defender is missing, not running or in passive mode, it says so and shows what it can.
 
+### Find-RiskyCertificates.ps1
+
+Every HTTPS padlock depends on the "trusted root" certificates Windows keeps. Adware (Superfish, eDellRoot), antivirus HTTPS scanning, company web filters, developer proxies (Fiddler, mitmproxy, Burp) and malware all work by adding their own root there, and whoever holds that root's private key can make a certificate for any website that your browser accepts without a warning. This script reads the PC and user certificate stores, sets aside everything that came from Windows' root program or ships with Windows, and explains the rest.
+
+Each leftover root gets a level and a reason: **High** for a known adware root or any trusted root or intermediate CA whose private key is stored on this PC; **Medium** for developer proxies, web filters, unknown roots (more so if added only for your user, which needs no admin, or issued in the last year) and policy-pushed roots on a PC that isn't on a domain; **Low** for antivirus scanning roots, home-lab CAs (pfSense, OPNsense, UniFi, Synology and similar), copies of public CAs added by installers, SHA-1 or small keys, and non-Microsoft Trusted Publishers. It also checks whether automatic root updates are turned off by policy, when Windows last refreshed its root list, and whether the Untrusted Certificates list is filled. Each finding says how to export and remove the certificate in certlm.msc or certmgr.msc if you don't want it.
+
+```powershell
+# Check trusted roots, intermediate CAs and trusted publishers (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-RiskyCertificates.ps1"
+
+# Also list every root that came from Windows
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-RiskyCertificates.ps1" -All
+
+# Save every certificate checked to a CSV
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-RiskyCertificates.ps1" -CsvPath "$env:USERPROFILE\Desktop\certs.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | Also list roots from Windows' root program and roots that ship with Windows |
+| `-CsvPath <file>` | Export every certificate checked: store, source, name, issue and expiry dates, private key on this PC, signature, key size, thumbprint, level and reason |
+
+Read-only: it never adds, removes or changes a certificate and makes no network calls. Names can be faked, so a root that only looks like a well-known company is still checked for a private key, weak crypto and a recent issue date. Firefox keeps its own certificate list; Chrome, Edge and most apps use the Windows one.
+
+### Get-FirewallReport.ps1
+
+Windows Security shows a green tick when the firewall is "on", but the tick says nothing about the rules: an app you uninstalled years ago that still has a hole open, a rule that lets anyone reach Remote Desktop or file sharing, or a custom "allow everything" rule left over from troubleshooting. This script reads the firewall's own settings and rules and turns them into one report. (Test-SecurityPosture.ps1 does the quick on/off check; this goes deeper.)
+
+It starts with your connected networks: each one's category (Public, Private or Domain) and the firewall profile it uses. Network names and Wi-Fi SSIDs are never printed. For each profile it shows whether the firewall is on, the default inbound and outbound action, "block all incoming connections", notifications, whether dropped and allowed connections are logged and where the log goes, and which of those settings Group Policy sets. It lists third-party firewalls registered with Windows Security Center and whether they're on, counts rules that come from Group Policy or MDM (Intune and similar), and warns when policy makes the firewall ignore rules created on this PC. Then it reads every enabled inbound allow rule, groups them (Remote Desktop, File and Printer Sharing, each app...) and lists the ones worth a look: rules that let any address reach a risky port (FTP 21, SSH 22, Telnet 23, RPC 135, NetBIOS 137-139, SMB 445, RDP 3389, VNC 5900, WinRM 5985/5986), rules whose program no longer exists because the app was uninstalled, rules that allow any program on any port, and custom or third-party rules, especially those that apply on Public networks. With `-IncludeOutbound` it also counts outbound rules and lists custom ones and those for missing programs. It ends with a numbered list of what to fix, each with the exact command (for example `Disable-NetFirewallRule -Name '...'`) for you to run yourself.
+
+It reads firewall rules, not what's running: to see which programs are actually listening on a port, use Get-ListeningPorts.ps1; Remote Desktop settings, SSH keys and remote-control apps such as TeamViewer or AnyDesk are covered by Find-RemoteAccess.ps1.
+
+```powershell
+# Profiles, networks, rule groups, rules worth a look and findings
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-FirewallReport.ps1"
+
+# Print every enabled inbound allow rule and check outbound rules too (as admin, also shows the log file size)
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-FirewallReport.ps1" -All -IncludeOutbound
+
+# Save profiles, networks, every rule and the findings to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-FirewallReport.ps1" -CsvPath "$env:USERPROFILE\Desktop\firewall.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | Also print every enabled inbound allow rule (and every rule group), not just the rules worth a look |
+| `-IncludeOutbound` | Also read enabled outbound rules: allow/block counts, custom outbound rules and rules for programs that no longer exist |
+| `-CsvPath <file>` | Export profiles, networks, firewall products, every rule (with its rule name for commands) and findings to one CSV with a Section column |
+
+Read-only: it changes no settings, never disables, deletes or adds a rule and makes no network calls; every fix is printed as a command for you to run in an admin PowerShell. Program paths in the report can include your Windows user name, so check before sharing it. Without admin, the firewall log file's size shows as "Admin needed", programs inside other users' folders show as "not checked" (never as missing), and on some PCs Group Policy settings can't be read.
+
+### Find-ExposedSecrets.ps1
+
+Most PCs collect a few dangerous files over the years: a "passwords.txt" on the Desktop, the CSV you exported from Chrome when you switched password managers, a GitHub recovery-codes file in OneDrive, an SSH key without a passphrase in Downloads, a project `.env` file with a live API key, or a command in your PowerShell history where you typed a password. Anyone (or any malware) that gets at those files gets your accounts. This script finds them so you can move them into a password manager or delete them, and it never shows the secrets themselves: only the path, what kind of secret it is, the line number and a masked hint (the first 4 characters and `****`, or just `****` for short values).
+
+It searches your Desktop, Documents, Downloads and Pictures (following OneDrive folder backup if it's on), your OneDrive, Dropbox, Google Drive, iCloud and Nextcloud folders, the Public Desktop, Documents and Downloads, the top of your user profile with `.ssh`, `.aws`, `.azure`, `.kube`, `.docker` and the gcloud settings, PowerShell's history folder, FileZilla's settings, `C:\Windows\Panther` and `Sysprep` (if readable), and any folders you pass with `-Path`. It looks for files named like passwords, logins, credentials, secrets, API keys, recovery or 2FA backup codes, BitLocker recovery keys, seed phrases and password manager Emergency Kits; browser and password manager CSV exports recognized by their column headers (Chrome, Edge, Firefox, Bitwarden, LastPass, 1Password, KeePass), unencrypted Bitwarden JSON exports, 1Password `.1pif`/`.1pux` files and AWS access key CSV downloads (only the number of saved logins is shown); `.env`, `.npmrc`, `.pypirc`, `.git-credentials`, `.netrc`/`_netrc`, tokens in `.git\config` remote URLs, AWS credentials, Azure CLI token files and service principal secrets, Google Cloud service-account and login JSON, kube config and Docker `config.json`; SSH, PEM and PGP private keys (with whether they have a passphrase), PuTTY `.ppk` files with `Encryption: none`, and `.pfx`/`.p12` files; `.rdp` files with a saved password, `unattend.xml`/`sysprep` files with passwords, KeePass databases in synced or shared places and KeePass key files kept next to their database; and PowerShell (`ConsoleHost_history.txt`) and bash history lines with `-Password`/`-Token` values, `ConvertTo-SecureString -AsPlainText`, `cmdkey /pass`, `net user`, passwords in URLs and bearer tokens. In small text files it also looks for well-known key formats: AWS access keys (`AKIA...`) and secret keys, GitHub (`ghp_`, `github_pat_`), Slack (`xox...` and webhooks), Stripe live keys (`sk_live_`), Google API keys (`AIza...`), npm, OpenAI and Anthropic keys, Azure storage account keys, private key blocks and generic `password=` / `api_key=` lines (placeholders like `${VAR}` or `<your-key>` are ignored).
+
+Each item gets a level (High, Medium, Low, Info), raised one step when the file is in a synced folder, a shared (SMB) folder, the Public folder or can be read by Everyone, Users or Authenticated Users, because a synced or shared secret has to be rotated, not just deleted. Keys in their normal place (for example a passphrase-protected key in `.ssh`) are Info and only shown with `-All`. It ends with a numbered list of findings in plain English, each with the next step: save it in your password manager, rotate the key in the service's console, add a passphrase with `ssh-keygen -p`, switch to Git Credential Manager, clean the lines out of your PowerShell history, then delete the file yourself and empty the Recycle Bin.
+
+Certificate stores are covered by Find-RiskyCertificates.ps1 and OpenSSH Server's authorized keys by Find-RemoteAccess.ps1; passwords saved inside browsers and Windows Credential Manager are encrypted by Windows and not checked here.
+
+```powershell
+# Search the usual folders and print findings
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-ExposedSecrets.ps1"
+
+# Search every folder in your profile (except AppData\Local caches) and also list Info items
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-ExposedSecrets.ps1" -Deep -All
+
+# Also search a project folder and a USB drive, reading text files up to 5 MB
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-ExposedSecrets.ps1" -Path 'D:\Projects','E:\' -MaxFileMB 5
+
+# Save what was found (masked hints only) to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-ExposedSecrets.ps1" -CsvPath "$env:USERPROFILE\Desktop\secrets-report.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Path <folders>` | Also search these folders and everything under them (project folders, USB drives, mapped NAS shares) |
+| `-Deep` | Search every folder under your user profile instead of just the usual ones; AppData\Local and AppData\LocalLow caches are still skipped. Slower |
+| `-MaxFileMB <1-100>` | Largest file whose contents are read (default 2). Bigger files are still checked by name; shell history is read up to 20 MB |
+| `-All` | Also list Info items such as passphrase-protected keys in `.ssh` and KeePass databases in normal places |
+| `-CsvPath <file>` | Export every item (level, kind, path, line numbers, masked hint, extra risk) and the findings to a CSV; secret values are never written |
+
+Read-only: it only lists folders and reads small files, never moves, changes or deletes anything, makes no network calls and never prints or exports a secret value. Cloud-only OneDrive and Dropbox files are checked by name only and never opened, so nothing is downloaded; symbolic links and junctions, `node_modules`, `.git` internals (except `.git\config`), binary files and files over `-MaxFileMB` are not opened. Works without admin. The report and CSV include file paths, which can contain your Windows user name, so check before sharing them. Matches are pattern-based: a hit means "look at this", and a clean result does not prove there are no secrets (Word files, PDFs and photos are checked by name only).
+
+### Get-UsbHistory.ps1
+
+Answers "what has been plugged into this PC?" Windows remembers every USB drive and phone it has ever set up, with the date it first saw it and when it was last plugged in and pulled out. This script reads that record and lists every USB stick, external disk (including fast UASP enclosures such as portable SSDs), card reader, USB CD/DVD drive and phone, camera or media player that connected over USB, with vendor and product, size, serial (last 4 characters only), first installed, last plugged in and last removed, whether it's connected now and its drive letter. Devices first seen in the last 30 days (or `-Days`) are marked `[new]`.
+
+It also lists keyboards and mice (built-in, USB, Bluetooth or virtual), because a gadget that looks like a USB stick but types like a keyboard ("BadUSB", Rubber Ducky style) is a classic attack. It flags a USB keyboard that is part of the same physical device as a USB drive, a USB keyboard first installed in the window, and more keyboards connected than the usual two. A timeline puts device arrivals, first-time setups and removals from the Kernel-PnP, DriverFrameworks and Partition event logs in order. Last, it shows how USB is locked down: AutoRun (`NoDriveTypeAutoRun`, `NoAutorun`), AutoPlay and what it does with a new drive, removable storage deny policies, device installation restrictions, whether the USB storage driver is disabled, whether BitLocker To Go is required to write, and write protection. It starts with a summary and ends with numbered findings and what to do about each.
+
+```powershell
+# Every USB drive, phone and keyboard this PC remembers, last 30 days marked as recent
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-UsbHistory.ps1"
+
+# Only the last week counts as recent, and list up to 50 devices per section
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-UsbHistory.ps1" -Days 7 -Top 50
+
+# Save every device, timeline entry and policy setting to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-UsbHistory.ps1" -CsvPath "$env:USERPROFILE\Desktop\usb-history.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <1-365>` | Devices first installed or plugged in within this many days are marked new, and the timeline covers this window (default 30) |
+| `-Top <n>` | How many devices per section and timeline entries to show (default 25); the CSV still holds everything |
+| `-ShowSerials` | Show full serial numbers and device names exactly as Windows stores them (leave off when sharing the output) |
+| `-CsvPath <file>` | Save every device, timeline entry and policy setting to a CSV |
+
+Read-only: it never ejects, blocks or removes a device, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Serial numbers show only their last 4 characters, device IDs are never shown, and personal names in device names ("Alex's phone"), MAC and IP addresses are masked unless you pass `-ShowSerials`. Works without admin; if Windows won't let it read something (usually the Partition/Diagnostic log), it says so, and running as administrator includes it. Event logs roll over as they fill, so the timeline may not reach back the full window; the first installed and last plugged in dates come from the device record and don't expire.
+
+### Get-HardeningReport.ps1
+
+Goes one level deeper than Test-SecurityPosture.ps1. It checks the settings that decide how easy it is to steal saved passwords from this PC or spread from it to other PCs on the same network. Many of them are off on older or upgraded PCs, and Windows never mentions them. It covers four areas:
+
+- **Credentials:** LSA protection, Credential Guard, WDigest (passwords kept readable in memory), stored LM hashes, NTLM level, cached sign-ins, and whether local admin accounts get full rights over the network.
+- **Kernel:** memory integrity (HVCI), the vulnerable driver blocklist, Smart App Control and SmartScreen for apps.
+- **Network:** LLMNR and NetBIOS name lookups (anyone on the same Wi-Fi can spoof these to grab a password hash), SMB signing, insecure guest file sharing, anonymous access and "Automatically detect proxy" (WPAD).
+- **Scripting:** the PowerShell 2.0 engine (which attackers use to get around logging), script block logging and Windows Script Host (.vbs/.js files).
+
+Each check is rated **OK**, **Info** (fine for most people, but worth knowing), **Warn** (worth fixing) or **Risk** (fix soon). The report ends with numbered findings, worst first, and the exact setting to change for each.
+
+```powershell
+# Full report
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-HardeningReport.ps1"
+
+# Only what needs fixing, saved to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-HardeningReport.ps1" -IssuesOnly -CsvPath "$env:USERPROFILE\Desktop\hardening.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-IssuesOnly` | Show only Warn and Risk rows (findings are always shown) |
+| `-CsvPath <file>` | Save every check with its status, current value, why it matters and the fix to a CSV |
+
+Read-only: it reads the registry and Device Guard status, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin. Some fixes (requiring SMB signing, turning off NetBIOS) can break very old NAS boxes or printers, and the report says so next to them. Restart after changing any of these settings.
+
 ---
 
 ## 05_Backup
@@ -863,6 +1203,41 @@ winget import -i .\apps-winget.json --accept-package-agreements --accept-source-
 | `-Zip` | Also pack the snapshot into a `.zip` next to the folder |
 
 Changes nothing on the PC. `winget export` may refresh winget's package list from Microsoft if it's out of date; use `-NoWinget` to avoid that. Works without admin; run as administrator to also list Windows optional features.
+
+### Export-DriverBackup.ps1
+
+Windows brings drivers for most hardware, but the ones from your PC maker, Windows Update or a vendor download (Wi-Fi and Ethernet, graphics, audio, storage controllers, Bluetooth, chipset, card readers, printers, cameras) are lost in a reset or clean install, and without the network driver you may not even get online to download the rest. This script lists those third-party driver packages and backs them up so you can put them back in one command.
+
+Run without switches, it only previews: every package in the driver store (`oemNN.inf` and the vendor's original INF name), its class, provider, version, date and signer, whether a device plugged in right now uses it and which one, and the size of its folder in `DriverStore\FileRepository`. Network, graphics, audio, storage, Bluetooth, chipset, USB, printer and camera drivers are flagged, and it shows how many packages would be exported and roughly how much space they need. With `-Destination` (run as administrator) it creates `<Destination>\<PC name>_Drivers_<yyyy-MM-dd_HHmm>` and exports each package with `pnputil /export-driver` into its own folder named by class, provider and INF (for example `Net_Intel_netwtw10`), copying the driver store folder or using `Export-WindowsDriver` if pnputil can't. Next to them it writes `drivers.csv` (the inventory), `summary.txt` and a `RESTORE.txt` that walks through `pnputil /add-driver "<folder>\*.inf" /subdirs /install`, Device Manager's "Update driver > Browse my computer", "Load driver" in Windows setup when it can't see your drive, and DISM from the recovery environment. It warns when the destination is on the same disk as Windows (a backup on the drive you're about to wipe isn't a backup) and stops before copying if there isn't enough free space.
+
+Settings and printers are covered by Export-PCSnapshot.ps1, and driver problems by Get-DriverReport.ps1. Vendor control panel apps (graphics or audio consoles) aren't part of a driver package, so reinstall those from the vendor or the Microsoft Store.
+
+```powershell
+# Preview what would be backed up (writes nothing, no admin needed)
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1"
+
+# Save the driver list to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1" -CsvPath "$env:USERPROFILE\Desktop\drivers.csv"
+
+# Back up every third-party driver to a USB drive and zip it (run as administrator)
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1" -Destination E:\Backups -Zip
+
+# Only the network and storage drivers for devices plugged in now
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1" -Destination E:\Backups -InUseOnly -Class Network,Storage
+
+# On the reinstalled PC, put them all back (Terminal as administrator)
+pnputil /add-driver "E:\Backups\MYPC_Drivers_2026-12-01_0900\*.inf" /subdirs /install
+```
+
+| Switch | What it does |
+|---|---|
+| `-Destination <folder>` | Export the drivers into a new `<PC name>_Drivers_<date>` folder here (needs admin); without it the script only previews |
+| `-Zip` | Also pack the backup folder into a `.zip` next to it |
+| `-InUseOnly` | Only include drivers used by a device that is present now (skips old versions and unplugged devices) |
+| `-Class <names>` | Only these driver classes, for example `Net`, `Display`, `Media`, `SCSIAdapter`, `HDC`, `Bluetooth`, `System`, `USB`, `Printer`, `Camera`; wildcards and the friendly names `Network`, `Graphics`, `Audio`, `Storage`, `Webcam` and `Chipset` work |
+| `-CsvPath <file>` | Save the driver inventory to a CSV (also works in preview mode) |
+
+Preview by default: it only reads the driver list and writes nothing. With `-Destination` it creates only the new backup folder (and zip), never overwrites an existing folder, never installs, removes or changes drivers, deletes nothing and makes no network calls. The preview works without admin; exporting needs an administrator prompt and the script says so and stops if it doesn't have one. Device IDs and hardware IDs (which can include serial numbers) are never shown or saved; the backup holds driver and device names and your PC name.
 
 ### Compare-BackupCopy.ps1
 
