@@ -28,6 +28,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
 | [Get-ActiveConnections.ps1](03_Utilities/Get-ActiveConnections.ps1) | 03 Utilities | Shows which programs have network connections right now, whether each remote end is this PC, your LAN or the internet, whether the program is signed, and plain-English findings | Read-only | Optional |
 | [Get-WifiSurvey.ps1](03_Utilities/Get-WifiSurvey.ps1) | 03 Utilities | Surveys the Wi-Fi around you: your connection's band, channel, signal (with approximate dBm), link rate and Wi-Fi standard versus what your adapter supports; every access point using your network name (router, mesh nodes, extenders) with how busy each says it is; every nearby network; how crowded each 2.4, 5 and 6 GHz channel is and the least crowded choice; flags weak signal, being stuck on 2.4 GHz or a farther access point, overlapping channels, old security and look-alike "evil twin" access points; optional watch mode logs signal, dropouts and roams over time | Read-only | No |
+| [Get-NetworkDropHistory.ps1](03_Utilities/Get-NetworkDropHistory.ps1) | 03 Utilities | Shows when and why the PC lost its connection over the last days: Wi-Fi drops with the reason Windows logged (weak signal, roaming, driver, you) and failed connects per network, Ethernet link drops and adapter resets, DHCP failures, DNS timeouts, IP conflicts and the longest stretches with no network at all; leaves out drops caused by sleep, wake and shutdown, spots drops that happen at the same hour every day, and explains what the pattern points to | Read-only | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -608,6 +609,33 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-WifiSurvey.ps1" -Wa
 | `-CsvPath <file>` | Export every access point found; watch samples go to a second file ending in `-watch.csv` |
 
 Read-only: it never changes settings, Wi-Fi profiles or adapters, never connects or disconnects, and never reads saved Wi-Fi passwords. The only thing it sends is the adapter's normal scan for nearby networks; nothing goes to the internet. Output parsing expects an English Windows display language.
+
+### Get-NetworkDropHistory.ps1
+
+Answers "why does my internet keep dropping?" after it happened. Test-HomeNetwork.ps1 checks the connection right now; this script reads what Windows already logged over the last 7 days (or `-Days`) and puts it on one timeline: Wi-Fi disconnects and the reason Windows gave, failed Wi-Fi connects, Ethernet link drops and adapter resets from your network driver, failures to get an address from the router (DHCP), DNS lookups that timed out, IP address conflicts, and the stretches when no network was connected at all.
+
+Drops right before sleep or shutdown, while the PC is asleep, or right after it wakes are normal, so they're marked `(sleep)` and not counted. The report shows a summary, your adapters with link speed, driver date and whether Windows may turn them off to save power, a per-day bar chart, why Wi-Fi disconnected (out of reach / weak signal, roaming between access points, adapter or driver, sign-in, or you), connects, drops and failures per Wi-Fi network, the longest offline stretches and the most recent problems. It ends with findings, such as frequent weak-signal drops, a cable that keeps losing its link, a network that keeps refusing to connect, DNS timeouts while the connection stayed up, or most drops landing in the same hour of the day (often a router's scheduled reboot).
+
+```powershell
+# The last 7 days of network drops with findings
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-NetworkDropHistory.ps1"
+
+# A month of history, saved to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-NetworkDropHistory.ps1" -Days 30 -CsvPath "$env:USERPROFILE\Desktop\network-drops.csv"
+
+# Replace Wi-Fi names with "Network 1", "Network 2"... before sharing the output
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-NetworkDropHistory.ps1" -HideNetworkNames
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <n>` | How many days back to look, 1 to 60 (default 7) |
+| `-Top <n>` | How many recent problems to list in the timeline (default 25) |
+| `-IncludeSleep` | Also count drops around sleep, wake and shutdown |
+| `-HideNetworkNames` | Show Wi-Fi names as "Network 1", "Network 2"... so the output is safe to share |
+| `-CsvPath <file>` | Save every event and offline stretch to a CSV |
+
+Read-only: it only reads local event logs, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. MAC addresses, IP addresses and device IDs are removed from event text, and the names that failed to resolve in DNS are never shown. Works without admin; if Windows won't let it read a log, it says so, and running as administrator includes it. Windows keeps a limited amount of each log, so on a busy PC the oldest days may be missing.
 
 ---
 
