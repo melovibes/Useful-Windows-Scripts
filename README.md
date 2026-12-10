@@ -23,6 +23,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Find-Bloatware.ps1](02_Performance/Find-Bloatware.ps1) | 02 Performance | Finds preinstalled, promoted and trial apps (Store games and promos, Microsoft extras, Xbox apps, OEM utilities, trial antivirus and OEM desktop bundles) and sorts each into Safe to remove, Optional or Check first, with size and whether it's running right now; also lists apps provisioned for every new account and the Windows settings that silently install suggested apps or show ads in Start, the lock screen and Widgets | Read-only; `-Remove` asks you to type YES, then asks about each Store app and removes only the ones you pick, for your account only | No (Optional to see apps provisioned for new accounts) |
 | [Get-HiddenSpaceReport.ps1](02_Performance/Get-HiddenSpaceReport.ps1) | 02 Performance | Finds the drive space File Explorer doesn't show: the hibernation, page and swap files, System Restore, Windows.old and upgrade leftovers, the component store (WinSxS), Installer cache, driver store, search index, hang dumps and Windows logs, your Recycle Bins, WSL, Docker, Hyper-V, VirtualBox, VMware and Android emulator disks, iPhone backups, Outlook and Teams caches, and developer and AI model caches (npm, pip, NuGet, Gradle, conda, Hugging Face, Ollama and more), then says how to shrink each one | Read-only | Optional |
 | [Get-MemoryReport.ps1](02_Performance/Get-MemoryReport.ps1) | 02 Performance | Answers "is my RAM enough, set up right and healthy?": each memory stick with its slot, size, maker, part number, DDR type and rated vs running speed, slots free and the most the board supports, a single- or dual-channel hint, installed vs usable memory, commit charge, cache and compression, the page file, the apps holding the most memory, and Windows Memory Diagnostic results, low memory warnings, WHEA memory errors and out-of-memory crashes, plus plain-English findings | Read-only | Optional |
+| [Get-ThermalReport.ps1](02_Performance/Get-ThermalReport.ps1) | 02 Performance | Shows whether the PC is running hot or slowing its CPU to cool off: live CPU speed versus rated speed (average, lowest, highest, and whether it drops under load), thermal zone temperatures and passive limits, firmware throttling and thermal warnings from the last week, power plan and power mode settings that cap CPU speed, battery vs. plugged in, and NVIDIA GPU temperature when available, plus plain-English findings; optional `-Stress` loads every core during the sample | Read-only; `-Stress` only runs busy loops for the sample time | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -457,6 +458,32 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1"
 | `-CsvPath <file>` | Export sticks, top apps, events, summary values and findings to one CSV with a Section column |
 
 Read-only: it changes no settings, makes no network calls and never starts the memory test itself; to test the RAM, run `mdsched.exe` and pick "Restart now and check for problems". Without admin, the memory compression setting shows as "Admin needed".
+
+### Get-ThermalReport.ps1
+
+Answers "why does my PC get slow after it's been working for a while?" Laptops and small desktops slow the CPU down when they get too hot or when power is limited, and Windows doesn't tell you. This script watches the CPU for 15 seconds (or `-Seconds`) and shows its actual speed as a percentage of its rated speed (above 100% means turbo), how busy it was, and whether the speed fell as the load went on. It lists every thermal zone Windows exposes with its temperature and "passive limit" (below 100% means Windows is throttling the CPU to cool it), and marks zones whose value never changes as probable placeholders.
+
+It also counts how often firmware limited the CPU speed in the last 7 days (or `-Days`) and for how long, plus any thermal warnings Windows logged, and checks the power settings that quietly cap speed: the power plan's maximum and minimum processor state, the Windows power mode (Best power efficiency, Balanced, Best performance) and whether you're on battery. If an NVIDIA GPU is present it adds GPU temperature, load and clock from `nvidia-smi`. It starts with a summary and ends with numbered findings and what to do about each. Throttling only shows under load, so run it during a game or big job, or add `-Stress` to keep every core busy during the sample.
+
+```powershell
+# Watch the CPU for 15 seconds and check the last week of throttling
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1"
+
+# Load every core for a minute and see whether the CPU slows down as it heats up
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1" -Stress -Seconds 60
+
+# Check a month of history and save everything to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1" -Days 30 -CsvPath "$env:USERPROFILE\Desktop\thermal.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Seconds <5-120>` | How long to watch the CPU (default 15) |
+| `-Days <1-365>` | How many days of the System log to check for throttling (default 7) |
+| `-Stress` | Keep every logical core busy during the sample so throttling shows up; stops on its own when the sample ends, even on Ctrl+C |
+| `-CsvPath <file>` | Save every sample, thermal zone, history count, power setting and finding to a CSV |
+
+Read-only: it changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin; as administrator it also tries `MSAcpi_ThermalZoneTemperature` when the temperature counters are missing. Thermal zones are what the motherboard reports to Windows and are often not the CPU core temperature (some PCs report a fixed placeholder), so the speed and throttling numbers are the main signal. With `-Stress`, expect the fans to spin up.
 
 ---
 
