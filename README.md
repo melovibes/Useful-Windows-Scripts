@@ -45,6 +45,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Backup-Folders.ps1](05_Backup/Backup-Folders.ps1) | 05 Backup | Backs up Desktop, Documents, Pictures and other folders to a USB drive or NAS with robocopy, copying only new and changed files | Preview by default; never deletes unless `-Mirror` and you type YES | No |
 | [Test-BackupHealth.ps1](05_Backup/Test-BackupHealth.ps1) | 05 Backup | Checks System Restore, File History, OneDrive folder backup, system images, the recovery environment, BitLocker recovery keys and your own backup drive or NAS, then shows what isn't backed up and how to fix it | Read-only | Optional |
 | [Export-PCSnapshot.ps1](05_Backup/Export-PCSnapshot.ps1) | 05 Backup | Saves a dated "how this PC is set up" snapshot for rebuilding after a reset or on a new PC: a `winget import` file, every installed desktop and Store app, PowerShell modules, printers, mapped drives, user PATH, fonts you added, Windows features and a system summary, plus restore steps; can copy browser bookmarks, zip it, and show apps added, removed or updated since an older snapshot | Changes nothing; writes only the snapshot folder; never saves passwords, keys or variable values | Optional |
+| [Export-DriverBackup.ps1](05_Backup/Export-DriverBackup.ps1) | 05 Backup | Backs up the third-party drivers on this PC (network, graphics, audio, storage controllers, Bluetooth, chipset, USB, printers, cameras) so you can put them back after a reset, a clean install or on a new drive: previews every driver package with its provider, version, date, signer, the device using it and its size, then with `-Destination` exports each one with `pnputil` into named folders plus an inventory CSV and plain-English restore steps; warns when the backup is on the Windows disk, checks free space, and can export only in-use drivers or chosen classes and zip the result | Preview by default; with `-Destination` writes only a new backup folder; never changes installed drivers | To export |
 
 ## 📂 Categories
 
@@ -1062,6 +1063,41 @@ winget import -i .\apps-winget.json --accept-package-agreements --accept-source-
 | `-Zip` | Also pack the snapshot into a `.zip` next to the folder |
 
 Changes nothing on the PC. `winget export` may refresh winget's package list from Microsoft if it's out of date; use `-NoWinget` to avoid that. Works without admin; run as administrator to also list Windows optional features.
+
+### Export-DriverBackup.ps1
+
+Windows brings drivers for most hardware, but the ones from your PC maker, Windows Update or a vendor download (Wi-Fi and Ethernet, graphics, audio, storage controllers, Bluetooth, chipset, card readers, printers, cameras) are lost in a reset or clean install, and without the network driver you may not even get online to download the rest. This script lists those third-party driver packages and backs them up so you can put them back in one command.
+
+Run without switches, it only previews: every package in the driver store (`oemNN.inf` and the vendor's original INF name), its class, provider, version, date and signer, whether a device plugged in right now uses it and which one, and the size of its folder in `DriverStore\FileRepository`. Network, graphics, audio, storage, Bluetooth, chipset, USB, printer and camera drivers are flagged, and it shows how many packages would be exported and roughly how much space they need. With `-Destination` (run as administrator) it creates `<Destination>\<PC name>_Drivers_<yyyy-MM-dd_HHmm>` and exports each package with `pnputil /export-driver` into its own folder named by class, provider and INF (for example `Net_Intel_netwtw10`), copying the driver store folder or using `Export-WindowsDriver` if pnputil can't. Next to them it writes `drivers.csv` (the inventory), `summary.txt` and a `RESTORE.txt` that walks through `pnputil /add-driver "<folder>\*.inf" /subdirs /install`, Device Manager's "Update driver > Browse my computer", "Load driver" in Windows setup when it can't see your drive, and DISM from the recovery environment. It warns when the destination is on the same disk as Windows (a backup on the drive you're about to wipe isn't a backup) and stops before copying if there isn't enough free space.
+
+Settings and printers are covered by Export-PCSnapshot.ps1, and driver problems by Get-DriverReport.ps1. Vendor control panel apps (graphics or audio consoles) aren't part of a driver package, so reinstall those from the vendor or the Microsoft Store.
+
+```powershell
+# Preview what would be backed up (writes nothing, no admin needed)
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1"
+
+# Save the driver list to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1" -CsvPath "$env:USERPROFILE\Desktop\drivers.csv"
+
+# Back up every third-party driver to a USB drive and zip it (run as administrator)
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1" -Destination E:\Backups -Zip
+
+# Only the network and storage drivers for devices plugged in now
+powershell -ExecutionPolicy Bypass -File ".\05_Backup\Export-DriverBackup.ps1" -Destination E:\Backups -InUseOnly -Class Network,Storage
+
+# On the reinstalled PC, put them all back (Terminal as administrator)
+pnputil /add-driver "E:\Backups\MYPC_Drivers_2026-12-01_0900\*.inf" /subdirs /install
+```
+
+| Switch | What it does |
+|---|---|
+| `-Destination <folder>` | Export the drivers into a new `<PC name>_Drivers_<date>` folder here (needs admin); without it the script only previews |
+| `-Zip` | Also pack the backup folder into a `.zip` next to it |
+| `-InUseOnly` | Only include drivers used by a device that is present now (skips old versions and unplugged devices) |
+| `-Class <names>` | Only these driver classes, for example `Net`, `Display`, `Media`, `SCSIAdapter`, `HDC`, `Bluetooth`, `System`, `USB`, `Printer`, `Camera`; wildcards and the friendly names `Network`, `Graphics`, `Audio`, `Storage`, `Webcam` and `Chipset` work |
+| `-CsvPath <file>` | Save the driver inventory to a CSV (also works in preview mode) |
+
+Preview by default: it only reads the driver list and writes nothing. With `-Destination` it creates only the new backup folder (and zip), never overwrites an existing folder, never installs, removes or changes drivers, deletes nothing and makes no network calls. The preview works without admin; exporting needs an administrator prompt and the script says so and stops if it doesn't have one. Device IDs and hardware IDs (which can include serial numbers) are never shown or saved; the backup holds driver and device names and your PC name.
 
 ---
 
