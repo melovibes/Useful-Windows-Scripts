@@ -24,6 +24,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-HiddenSpaceReport.ps1](02_Performance/Get-HiddenSpaceReport.ps1) | 02 Performance | Finds the drive space File Explorer doesn't show: the hibernation, page and swap files, System Restore, Windows.old and upgrade leftovers, the component store (WinSxS), Installer cache, driver store, search index, hang dumps and Windows logs, your Recycle Bins, WSL, Docker, Hyper-V, VirtualBox, VMware and Android emulator disks, iPhone backups, Outlook and Teams caches, and developer and AI model caches (npm, pip, NuGet, Gradle, conda, Hugging Face, Ollama and more), then says how to shrink each one | Read-only | Optional |
 | [Get-MemoryReport.ps1](02_Performance/Get-MemoryReport.ps1) | 02 Performance | Answers "is my RAM enough, set up right and healthy?": each memory stick with its slot, size, maker, part number, DDR type and rated vs running speed, slots free and the most the board supports, a single- or dual-channel hint, installed vs usable memory, commit charge, cache and compression, the page file, the apps holding the most memory, and Windows Memory Diagnostic results, low memory warnings, WHEA memory errors and out-of-memory crashes, plus plain-English findings | Read-only | Optional |
 | [Get-ThermalReport.ps1](02_Performance/Get-ThermalReport.ps1) | 02 Performance | Shows whether the PC is running hot or slowing its CPU to cool off: live CPU speed versus rated speed (average, lowest, highest, and whether it drops under load), thermal zone temperatures and passive limits, firmware throttling and thermal warnings from the last week, power plan and power mode settings that cap CPU speed, battery vs. plugged in, and NVIDIA GPU temperature when available, plus plain-English findings; optional `-Stress` loads every core during the sample | Read-only; `-Stress` only runs busy loops for the sample time | Optional |
+| [Get-ContextMenuReport.ps1](02_Performance/Get-ContextMenuReport.ps1) | 02 Performance | Lists every program that adds entries to the File Explorer right-click menu (shell extension handlers, registry menu commands and icon overlay handlers) and finds the ones that are broken, left over from uninstalled apps, unsigned or blocked by Windows, or that load a DLL from Temp, Downloads or a user profile; shows whether you get the Windows 11 menu or the classic full menu, warns when more than 15 icon overlay handlers are registered (Windows loads only 15), and ends with plain-English findings | Read-only | No |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -488,6 +489,34 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ThermalReport.ps1
 | `-CsvPath <file>` | Save every sample, thermal zone, history count, power setting and finding to a CSV |
 
 Read-only: it changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin; as administrator it also tries `MSAcpi_ThermalZoneTemperature` when the temperature counters are missing. Thermal zones are what the motherboard reports to Windows and are often not the CPU core temperature (some PCs report a fixed placeholder), so the speed and throttling numbers are the main signal. With `-Stress`, expect the fans to spin up.
+
+### Get-ContextMenuReport.ps1
+
+Answers "why is right-click in File Explorer slow, hanging, or full of junk?" Archive tools, cloud sync apps, graphics programs and antivirus all add entries to the right-click menu, and each one loads its own DLL into Explorer when you right-click. A DLL that is slow, broken or left behind by an app you uninstalled can make the menu lag or crash Explorer.
+
+The script reads the right-click registrations in the registry and lists three kinds of entries:
+
+- **Menu entries (shell extensions):** context menu handlers for all files, files and folders, folders, folder backgrounds and drives. `-AllFileTypes` also scans handlers registered for single file types such as `.zip` or `.pdf`.
+- **Menu commands (registry verbs):** plain registry commands such as "Open with Editor". Windows' own built-in commands are hidden unless you pass `-ShowBuiltIn`.
+- **Icon overlays:** the small badges on icons (sync status, shortcuts). Windows loads at most 15 overlay handlers, in alphabetical order with leading spaces first, so any extras never show up.
+
+For each entry it finds the program file behind it (through its CLSID, command line or `DelegateExecute`) and checks whether the file still exists, whether it's digitally signed and by whom, whether it sits in Temp, Downloads, a user profile, Public or a network share, and whether Windows has it on its blocked shell extensions list. It also tells you whether you get the Windows 11 right-click menu or the classic full menu, and whether a policy makes Explorer load only approved shell extensions. Each row is rated **OK**, **Info**, **Warn** or **Risk**, and numbered findings come last, worst first.
+
+```powershell
+# Right-click menu report
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ContextMenuReport.ps1"
+
+# Also scan single file types, show built-in Windows commands, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ContextMenuReport.ps1" -AllFileTypes -ShowBuiltIn -CsvPath "$env:USERPROFILE\Desktop\context-menu.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-AllFileTypes` | Also list context menu handlers registered for single file types (for example `.zip`, `.pdf`) under `HKEY_CLASSES_ROOT` and `SystemFileAssociations` |
+| `-ShowBuiltIn` | Also show Windows' own built-in menu commands (Open, Print, Pin to Start and so on) |
+| `-CsvPath <file>` | Save every entry with its status, program file, signature and issues to a CSV |
+
+Read-only: it never changes the registry or turns menu entries on or off, makes no network calls, and writes nothing unless you pass `-CsvPath`. Works without admin. Fixes are printed as suggestions; if you remove a leftover registry key yourself, export it first. Entries that newer Store-style apps add to the Windows 11 menu through their app package aren't stored in these registry keys, so they aren't listed.
 
 ---
 
