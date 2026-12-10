@@ -21,6 +21,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-CrashHistory.ps1](02_Performance/Get-CrashHistory.ps1) | 02 Performance | Shows what's been crashing over the last 30 days: blue screens with their stop codes, unexpected shutdowns (crash vs. power loss), app crashes and hangs grouped by app and crashing module, WHEA hardware errors and disk errors, plus the Reliability Monitor score and plain-English findings | Read-only | Optional |
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
 | [Find-Bloatware.ps1](02_Performance/Find-Bloatware.ps1) | 02 Performance | Finds preinstalled, promoted and trial apps (Store games and promos, Microsoft extras, Xbox apps, OEM utilities, trial antivirus and OEM desktop bundles) and sorts each into Safe to remove, Optional or Check first, with size and whether it's running right now; also lists apps provisioned for every new account and the Windows settings that silently install suggested apps or show ads in Start, the lock screen and Widgets | Read-only; `-Remove` asks you to type YES, then asks about each Store app and removes only the ones you pick, for your account only | No (Optional to see apps provisioned for new accounts) |
+| [Get-HiddenSpaceReport.ps1](02_Performance/Get-HiddenSpaceReport.ps1) | 02 Performance | Finds the drive space File Explorer doesn't show: the hibernation, page and swap files, System Restore, Windows.old and upgrade leftovers, the component store (WinSxS), Installer cache, driver store, search index, hang dumps and Windows logs, your Recycle Bins, WSL, Docker, Hyper-V, VirtualBox, VMware and Android emulator disks, iPhone backups, Outlook and Teams caches, and developer and AI model caches (npm, pip, NuGet, Gradle, conda, Hugging Face, Ollama and more), then says how to shrink each one | Read-only | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -397,6 +398,33 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Find-Bloatware.ps1" -
 | `-CsvPath <file>` | Export every app and setting found, with level, size, note and the command or click path to remove or turn it off |
 
 Read-only unless you pass `-Remove`. Even then it only removes Store apps for your own account, the same as right-click > Uninstall in Start. It never removes provisioned packages, desktop programs or system packages, and never changes a setting; for those it prints the command or Settings click path for you to use yourself. Makes no network calls. A mock test (`Test-Find-Bloatware.ps1`) checks the report and the removal prompts without touching real apps.
+
+### Get-HiddenSpaceReport.ps1
+
+For when C: is nearly full and you can't see what's using it. Most of that space usually hides in a few places File Explorer doesn't show: the hibernation and page files, restore points, a leftover Windows.old, a WSL or Docker virtual disk that grew and never shrank, an old iPhone backup, a huge Outlook mail cache, or package and AI model caches. This script measures each of them, then lists what's worth shrinking with the exact setting or command to do it. It doesn't follow junctions or count OneDrive cloud-only files, and it never prints Outlook file names (they're usually your email address).
+
+Findings cover: low free space, a full-size hibernation file, a page file set by hand far bigger than what's been used, System Restore using over 10 GB, Windows.old and upgrade temp folders, a component store Windows says needs cleanup, a large search index, hang dumps and runaway CBS logs, a Recycle Bin over 1 GB, virtual disks over 10 GB, iPhone backups not updated in six months, Outlook caches over 10 GB or unused for six months, and any developer or model cache over 2 GB. Temp files, browser caches and the Windows Update cache are covered by Clear-TempAndCache.ps1.
+
+```powershell
+# See where the hidden space went (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1"
+
+# As admin: also measure restore points and the real size of WinSxS
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1" -AnalyzeComponentStore
+
+# Show every row, even small ones, and save them to a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport.ps1" -All -CsvPath "$env:USERPROFILE\Desktop\hidden-space.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Drive <letter>` | Drive to check for system files, restore points and upgrade leftovers (default: the Windows drive) |
+| `-MinMB <n>` | Hide rows smaller than this many MB (default 100) |
+| `-All` | Show every row, including small ones and places not found on this PC |
+| `-AnalyzeComponentStore` | As admin, run DISM's read-only component store analysis (takes a minute or two) |
+| `-CsvPath <file>` | Export every row: group, item, path, size, files, status, note and fix |
+
+Read-only: it deletes nothing, changes no settings and makes no network calls; every fix is printed for you to run yourself. Without admin, System Restore, reserved storage, the component store and a few Windows folders show as "Admin needed" or partly measured.
 
 ---
 
