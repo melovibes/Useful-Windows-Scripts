@@ -20,10 +20,12 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-DiskHealth.ps1](02_Performance/Get-DiskHealth.ps1) | 02 Performance | Reports physical disk model, media, health/operational status (incl. predictive failure), volume free space, drive age (power-on hours or PnP first-seen), firmware + storage driver date/version, and SMART-style reliability counters (temp, wear, read/write and uncorrected errors) when available, plus plain-English findings | Read-only | Optional |
 | [Get-CrashHistory.ps1](02_Performance/Get-CrashHistory.ps1) | 02 Performance | Shows what's been crashing over the last 30 days: blue screens with their stop codes, unexpected shutdowns (crash vs. power loss), app crashes and hangs grouped by app and crashing module, WHEA hardware errors and disk errors, plus the Reliability Monitor score and plain-English findings | Read-only | Optional |
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
+| [Find-Bloatware.ps1](02_Performance/Find-Bloatware.ps1) | 02 Performance | Finds preinstalled, promoted and trial apps (Store games and promos, Microsoft extras, Xbox apps, OEM utilities, trial antivirus and OEM desktop bundles) and sorts each into Safe to remove, Optional or Check first, with size and whether it's running right now; also lists apps provisioned for every new account and the Windows settings that silently install suggested apps or show ads in Start, the lock screen and Widgets | Read-only; `-Remove` asks you to type YES, then asks about each Store app and removes only the ones you pick, for your account only | No (Optional to see apps provisioned for new accounts) |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
 | [Get-ActiveConnections.ps1](03_Utilities/Get-ActiveConnections.ps1) | 03 Utilities | Shows which programs have network connections right now, whether each remote end is this PC, your LAN or the internet, whether the program is signed, and plain-English findings | Read-only | Optional |
+| [Get-WifiSurvey.ps1](03_Utilities/Get-WifiSurvey.ps1) | 03 Utilities | Surveys the Wi-Fi around you: your connection's band, channel, signal (with approximate dBm), link rate and Wi-Fi standard versus what your adapter supports; every access point using your network name (router, mesh nodes, extenders) with how busy each says it is; every nearby network; how crowded each 2.4, 5 and 6 GHz channel is and the least crowded choice; flags weak signal, being stuck on 2.4 GHz or a farther access point, overlapping channels, old security and look-alike "evil twin" access points; optional watch mode logs signal, dropouts and roams over time | Read-only | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -370,6 +372,32 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DriverReport.ps1"
 
 Works without admin and needs no extra modules. **Changes nothing** and makes no network calls. An unused driver package can still be needed for something you only plug in now and then, like a printer or a dock, so remove only the ones listed as replaced.
 
+### Find-Bloatware.ps1
+
+A new Windows 11 PC, or one that just took a feature update, comes with apps most people never open: Candy Crush and Solitaire pinned to Start, TikTok and Disney+ promos, News, Weather and Tips, a McAfee or Norton trial, and the PC maker's own utilities. Some sit in the background using memory, and Windows keeps quietly adding more. This script lists what's there and tells you what's safe to remove.
+
+Each app is sorted into **Safe to remove** (games, promos and ad-supported apps), **Optional** (Microsoft extras that are fine to remove if you don't use them, such as News, Weather, Tips, Clipchamp, Maps, Feedback Hub and personal Teams) or **Check first** (things some people rely on: Xbox apps needed for Game Pass and some PC games, Phone Link, Dolby Access, OEM utilities like HP Support Assistant, Dell SupportAssist and Lenovo Vantage that deliver driver and BIOS updates, and trial antivirus that may be your only antivirus). For Store apps it shows the size of the install folder and whether the app is running right now. Desktop trialware and OEM bundles from Programs and Features are listed with their size. Run as admin to also see apps provisioned for every new account, which come back for each new user even after you remove your own copy. Last, it checks the settings that let Windows install suggested apps without asking, show suggestions in Start, tips notifications, the "welcome experience" after updates, lock screen fun facts and Widgets, then ends with a numbered list of what to do first.
+
+```powershell
+# Report only (nothing is changed)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Find-Bloatware.ps1"
+
+# Show every removable Store app, not just known bloatware, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Find-Bloatware.ps1" -All -CsvPath "$env:USERPROFILE\Desktop\apps.csv"
+
+# Pick which Store apps to remove, one by one
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Find-Bloatware.ps1" -Remove
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | List every removable Store app for your account, not just known bloatware (framework, resource and system packages are always skipped) |
+| `-NoSize` | Skip measuring each app's install folder (faster) |
+| `-Remove` | After you type YES, asks about each matched Store app (y/N) and removes the ones you pick for your account only; they can be reinstalled from the Microsoft Store |
+| `-CsvPath <file>` | Export every app and setting found, with level, size, note and the command or click path to remove or turn it off |
+
+Read-only unless you pass `-Remove`. Even then it only removes Store apps for your own account, the same as right-click > Uninstall in Start. It never removes provisioned packages, desktop programs or system packages, and never changes a setting; for those it prints the command or Settings click path for you to use yourself. Makes no network calls. A mock test (`Test-Find-Bloatware.ps1`) checks the report and the removal prompts without touching real apps.
+
 ---
 
 ## 03_Utilities
@@ -493,6 +521,35 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-ActiveConnections.p
 | `-CsvPath <file>` | Export every connection to CSV |
 
 Makes no network calls unless you pass `-Resolve`. Works without admin; run as admin for the paths and signatures of system processes. **Changes nothing.**
+
+### Get-WifiSurvey.ps1
+
+For "the Wi-Fi is slow or keeps dropping" when `Test-HomeNetwork.ps1` says the router and internet are fine. It asks the Wi-Fi adapter for a fresh scan and shows your connection (band, channel, signal as a percent and approximate dBm, link rate, Wi-Fi standard and the best standard your adapter supports), then every access point broadcasting your network name, such as the router, mesh nodes and extenders, with signal, band, channel and how busy each one reports its channel is. Next come all nearby networks sorted by signal, and a channel table for each band: on 2.4 GHz how many other networks overlap channels 1, 6 and 11 (weighted by signal), on 5 GHz how crowded each 80 MHz block is (DFS blocks marked, since they can pause for radar), and what's on 6 GHz.
+
+It ends with plain-English findings: weak or fair signal, being on 2.4 GHz when your 5 GHz network is in range, staying on a far access point when a closer one is available, a busy channel, a 2.4 GHz channel other than 1, 6 or 11, a much less crowded channel, connecting with an older Wi-Fi standard than your adapter supports, a low link rate despite good signal, open, WEP or TKIP security, and an access point using your network name with weaker security (a misconfigured extender or a look-alike "evil twin"). Use `-WatchSeconds` while walking to the dead spot or while the Wi-Fi is acting up to log signal and link rate every few seconds, count dropouts and see when the PC roams between access points.
+
+On Windows 11 24H2 and later, Windows only shows Wi-Fi details to command-line tools when Location is on (Settings > Privacy & security > Location: **Location services** and **Let desktop apps access your location**). The script tells you if that is blocking it and does not change the setting.
+
+```powershell
+# Survey (nothing is changed)
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-WifiSurvey.ps1"
+
+# Also watch the connection for 2 minutes
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-WifiSurvey.ps1" -WatchSeconds 120
+
+# Save every access point (and watch samples) to CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-WifiSurvey.ps1" -WatchSeconds 60 -CsvPath "$env:USERPROFILE\Desktop\wifi.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-WatchSeconds <n>` | Also sample your connection for this many seconds: signal, link rate, access point, dropouts and roams (default 0 = off) |
+| `-Interval <n>` | Seconds between watch samples (default 2) |
+| `-Top <n>` | Nearby access points to show on screen (default 30; CSV has all) |
+| `-NoScan` | Don't ask the adapter for a fresh scan; use what Windows already has |
+| `-CsvPath <file>` | Export every access point found; watch samples go to a second file ending in `-watch.csv` |
+
+Read-only: it never changes settings, Wi-Fi profiles or adapters, never connects or disconnects, and never reads saved Wi-Fi passwords. The only thing it sends is the adapter's normal scan for nearby networks; nothing goes to the internet. Output parsing expects an English Windows display language.
 
 ---
 
