@@ -30,6 +30,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-ActiveConnections.ps1](03_Utilities/Get-ActiveConnections.ps1) | 03 Utilities | Shows which programs have network connections right now, whether each remote end is this PC, your LAN or the internet, whether the program is signed, and plain-English findings | Read-only | Optional |
 | [Get-WifiSurvey.ps1](03_Utilities/Get-WifiSurvey.ps1) | 03 Utilities | Surveys the Wi-Fi around you: your connection's band, channel, signal (with approximate dBm), link rate and Wi-Fi standard versus what your adapter supports; every access point using your network name (router, mesh nodes, extenders) with how busy each says it is; every nearby network; how crowded each 2.4, 5 and 6 GHz channel is and the least crowded choice; flags weak signal, being stuck on 2.4 GHz or a farther access point, overlapping channels, old security and look-alike "evil twin" access points; optional watch mode logs signal, dropouts and roams over time | Read-only | No |
 | [Get-NetworkDropHistory.ps1](03_Utilities/Get-NetworkDropHistory.ps1) | 03 Utilities | Shows when and why the PC lost its connection over the last days: Wi-Fi drops with the reason Windows logged (weak signal, roaming, driver, you) and failed connects per network, Ethernet link drops and adapter resets, DHCP failures, DNS timeouts, IP conflicts and the longest stretches with no network at all; leaves out drops caused by sleep, wake and shutdown, spots drops that happen at the same hour every day, and explains what the pattern points to | Read-only | No |
+| [Get-PathReport.ps1](03_Utilities/Get-PathReport.ps1) | 03 Utilities | Audits the system and user PATH for missing folders, duplicates, quotes, empty and relative entries, unset variables, network paths, system PATH folders that normal users can write to or that sit in one user's profile, and commands shadowed by an earlier folder (including tools overriding built-in Windows commands and the Store "python" alias), then prints findings with fixes and an optional cleaned PATH to paste in yourself | Read-only | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -665,6 +666,35 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-NetworkDropHistory.
 | `-CsvPath <file>` | Save every event and offline stretch to a CSV |
 
 Read-only: it only reads local event logs, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. MAC addresses, IP addresses and device IDs are removed from event text, and the names that failed to resolve in DNS are never shown. Works without admin; if Windows won't let it read a log, it says so, and running as administrator includes it. Windows keeps a limited amount of each log, so on a busy PC the oldest days may be missing.
+
+### Get-PathReport.ps1
+
+PATH is the list of folders Windows searches when you type a command, and every installer adds to it while few clean up. This script reads the saved system and user PATH (with `%VARIABLES%` kept as written) in the order Windows searches them and rates each entry **OK**, **Info**, **Warn** or **Risk**:
+
+- **Broken:** folders that no longer exist, `%VARIABLES%` that aren't set, empty entries, quotes, stray spaces and network paths that slow every command when you're offline.
+- **Duplicates:** the same folder listed twice, even with different case or a trailing `\`.
+- **Unsafe:** relative entries like `.` or `bin` (searched from whatever folder you're in), system PATH folders that Users, Authenticated Users, Everyone or INTERACTIVE can write to (Risk when they come before System32, since any program can drop files there that other accounts and services run), and system PATH folders inside one person's profile.
+- **Shadowed commands:** the same command in more than one folder, so only the first ever runs. It flags non-Windows folders that override built-in commands (a `sort.exe` or `find.exe` ahead of System32) and the Microsoft Store `python` alias hiding your real Python.
+
+It also checks the total length and tells you when the current window is still using an older PATH. Findings come last, worst first, each with a fix.
+
+```powershell
+# Full report
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-PathReport.ps1"
+
+# Show every shadowed command, a suggested cleaned PATH, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-PathReport.ps1" -ShowCommands -ShowCleaned -CsvPath "$env:USERPROFILE\Desktop\path-report.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-ShowCommands` | List every shadowed command, not just the first `-MaxShadowed` |
+| `-MaxShadowed <n>` | How many shadowed commands to list (default 25); overrides of Windows commands are always shown |
+| `-ShowCleaned` | Print a suggested system and user PATH with duplicates, empty entries, quotes and missing local folders removed (never applied) |
+| `-CheckUnc` | Also test whether network (`\\server\share`) entries are reachable (contacts those servers) |
+| `-CsvPath <file>` | Save every PATH entry with its status and issues to a CSV |
+
+Read-only: it never edits PATH, makes no network calls unless you pass `-CheckUnc`, and writes nothing unless you pass `-CsvPath`. Works without admin. To apply a cleaned PATH, paste it into Settings > System > About > Advanced system settings > Environment Variables (the system PATH needs admin). Don't use `setx` for PATH: it cuts the value off at 1024 characters.
 
 ---
 
