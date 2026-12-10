@@ -22,6 +22,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-DriverReport.ps1](02_Performance/Get-DriverReport.ps1) | 02 Performance | Lists devices with Device Manager errors and what each code means, the version and date of your key drivers (graphics, network, audio, storage, Bluetooth, chipset), third-party drivers that are years old or unsigned, leftover driver packages a newer one has replaced, and whether Windows Update may deliver drivers, plus plain-English findings | Read-only | No |
 | [Find-Bloatware.ps1](02_Performance/Find-Bloatware.ps1) | 02 Performance | Finds preinstalled, promoted and trial apps (Store games and promos, Microsoft extras, Xbox apps, OEM utilities, trial antivirus and OEM desktop bundles) and sorts each into Safe to remove, Optional or Check first, with size and whether it's running right now; also lists apps provisioned for every new account and the Windows settings that silently install suggested apps or show ads in Start, the lock screen and Widgets | Read-only; `-Remove` asks you to type YES, then asks about each Store app and removes only the ones you pick, for your account only | No (Optional to see apps provisioned for new accounts) |
 | [Get-HiddenSpaceReport.ps1](02_Performance/Get-HiddenSpaceReport.ps1) | 02 Performance | Finds the drive space File Explorer doesn't show: the hibernation, page and swap files, System Restore, Windows.old and upgrade leftovers, the component store (WinSxS), Installer cache, driver store, search index, hang dumps and Windows logs, your Recycle Bins, WSL, Docker, Hyper-V, VirtualBox, VMware and Android emulator disks, iPhone backups, Outlook and Teams caches, and developer and AI model caches (npm, pip, NuGet, Gradle, conda, Hugging Face, Ollama and more), then says how to shrink each one | Read-only | Optional |
+| [Get-MemoryReport.ps1](02_Performance/Get-MemoryReport.ps1) | 02 Performance | Answers "is my RAM enough, set up right and healthy?": each memory stick with its slot, size, maker, part number, DDR type and rated vs running speed, slots free and the most the board supports, a single- or dual-channel hint, installed vs usable memory, commit charge, cache and compression, the page file, the apps holding the most memory, and Windows Memory Diagnostic results, low memory warnings, WHEA memory errors and out-of-memory crashes, plus plain-English findings | Read-only | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -425,6 +426,32 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-HiddenSpaceReport
 | `-CsvPath <file>` | Export every row: group, item, path, size, files, status, note and fix |
 
 Read-only: it deletes nothing, changes no settings and makes no network calls; every fix is printed for you to run yourself. Without admin, System Restore, reserved storage, the component store and a few Windows folders show as "Admin needed" or partly measured.
+
+### Get-MemoryReport.ps1
+
+Answers "is my RAM enough, set up right and healthy?" before you buy more memory or after a "your computer is low on memory" warning. It lists each stick with its slot, size, maker, part number, DDR type and rated vs running speed (serial numbers are never read out), shows how many slots are free and the most the board supports, and hints whether the memory runs in single or dual channel. It compares installed and usable memory, shows what's in use, committed, cached and compressed right now, reads the page file setup and how full it has been since boot, and lists the apps holding the most memory. Last, it checks the event logs for Windows Memory Diagnostic results, low virtual memory warnings (with the apps that used the most each time), WHEA memory errors and apps that crashed out of memory, and ends with a numbered list of what to fix.
+
+Findings cover: 8 GB or less with high commit, commit charge near the limit, low available memory, low virtual memory warnings, Memory Diagnostic errors (or no run on record), WHEA memory errors, out-of-memory crashes, a single stick or sticks sharing one channel, mismatched sticks, memory running well below its rated speed (XMP/EXPO off), free slots for an upgrade with the board's maximum, a page file that's off, tiny or nearly full, memory compression turned off, and a large amount reserved by hardware. For a live view of which app keeps growing, use Get-ResourceHogs.ps1; blue screens are covered by Get-CrashHistory.ps1.
+
+```powershell
+# RAM sticks, current use, page file, top apps, health history and findings
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1"
+
+# Look back a year and print every memory event found (as admin, also shows the memory compression setting)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1" -Days 365 -All
+
+# Show the top 20 apps and save everything to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-MemoryReport.ps1" -Top 20 -CsvPath "$env:USERPROFILE\Desktop\memory.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <n>` | How many days of event logs to check, 1 to 3650 (default 90) |
+| `-Top <n>` | Apps in the top memory list, 1 to 100 (default 10) |
+| `-All` | Also print every memory event found (test results, low memory warnings, WHEA memory errors, out-of-memory crashes), newest first |
+| `-CsvPath <file>` | Export sticks, top apps, events, summary values and findings to one CSV with a Section column |
+
+Read-only: it changes no settings, makes no network calls and never starts the memory test itself; to test the RAM, run `mdsched.exe` and pick "Restart now and check for problems". Without admin, the memory compression setting shows as "Admin needed".
 
 ---
 
