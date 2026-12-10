@@ -45,6 +45,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-FirewallReport.ps1](04_Security/Get-FirewallReport.ps1) | 04 Security | Audits Windows Defender Firewall: each profile (Domain, Private, Public) on or off with its default inbound and outbound action, notifications and logging, which profile your connected networks use (network names hidden), third-party firewalls registered with Security Center, settings and rules set by Group Policy or MDM, and every enabled inbound allow rule grouped and flagged when it applies on Public networks, opens a risky port (RDP, SMB, SSH, VNC, WinRM and more) to any address, points to a program that no longer exists, allows any program on any port, or isn't from Microsoft; optional outbound rules, plus plain-English findings with commands to run yourself | Read-only | Optional |
 | [Find-ExposedSecrets.ps1](04_Security/Find-ExposedSecrets.ps1) | 04 Security | Finds secrets left lying around in your own folders (Desktop, Documents, Downloads, Pictures, OneDrive and other synced folders, the Public folder, your profile and any -Path): password, recovery-code and seed-phrase files, browser and password manager exports, .env, .npmrc, .pypirc, .git-credentials, .netrc, AWS/Azure/Google Cloud credentials and service-account keys, kube and Docker config, SSH/PEM/PuTTY private keys without a passphrase, .pfx files, .rdp files with saved passwords, unattend.xml passwords, secrets typed into PowerShell history, and well-known API key formats (AWS, GitHub, Slack, Stripe, Google and more) in small text files; raises the risk when a file is synced, shared, in Public or readable by Everyone, never prints the secrets (masked hints only), and ends with plain-English next steps | Read-only | No |
 | [Get-UsbHistory.ps1](04_Security/Get-UsbHistory.ps1) | 04 Security | Shows every USB drive, external disk (including UASP), card reader, USB CD/DVD drive, phone and camera this PC remembers, with first installed, last plugged in and last removed dates, whether it's connected now, drive letter and size (serials masked to the last 4); lists keyboards and mice and flags possible "BadUSB" keystroke-injection gadgets (a USB keyboard that is new, shares hardware with a USB drive, or more keyboards than usual); builds a timeline of arrivals and removals from the event logs; and checks AutoRun/AutoPlay, removable storage deny policies, the USB storage driver, BitLocker To Go write requirement and write protection, with plain-English findings | Read-only | No |
+| [Get-HardeningReport.ps1](04_Security/Get-HardeningReport.ps1) | 04 Security | Checks the deeper Windows settings that protect saved passwords and stop malware spreading between PCs: LSA protection, Credential Guard, WDigest plain-text passwords, stored LM hashes, NTLM level, remote admin with local accounts, memory integrity, the vulnerable driver blocklist, Smart App Control, SmartScreen, LLMNR and NetBIOS name lookups, SMB signing, insecure guest file sharing, anonymous access, proxy auto-detect (WPAD), the PowerShell 2.0 engine, script block logging and Windows Script Host, each rated OK/Info/Warn/Risk with plain-English fixes | Read-only | No |
 | [Backup-Folders.ps1](05_Backup/Backup-Folders.ps1) | 05 Backup | Backs up Desktop, Documents, Pictures and other folders to a USB drive or NAS with robocopy, copying only new and changed files | Preview by default; never deletes unless `-Mirror` and you type YES | No |
 | [Test-BackupHealth.ps1](05_Backup/Test-BackupHealth.ps1) | 05 Backup | Checks System Restore, File History, OneDrive folder backup, system images, the recovery environment, BitLocker recovery keys and your own backup drive or NAS, then shows what isn't backed up and how to fix it | Read-only | Optional |
 | [Export-PCSnapshot.ps1](05_Backup/Export-PCSnapshot.ps1) | 05 Backup | Saves a dated "how this PC is set up" snapshot for rebuilding after a reset or on a new PC: a `winget import` file, every installed desktop and Store app, PowerShell modules, printers, mapped drives, user PATH, fonts you added, Windows features and a system summary, plus restore steps; can copy browser bookmarks, zip it, and show apps added, removed or updated since an older snapshot | Changes nothing; writes only the snapshot folder; never saves passwords, keys or variable values | Optional |
@@ -1060,6 +1061,32 @@ powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-UsbHistory.ps1" -Csv
 | `-CsvPath <file>` | Save every device, timeline entry and policy setting to a CSV |
 
 Read-only: it never ejects, blocks or removes a device, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Serial numbers show only their last 4 characters, device IDs are never shown, and personal names in device names ("Alex's phone"), MAC and IP addresses are masked unless you pass `-ShowSerials`. Works without admin; if Windows won't let it read something (usually the Partition/Diagnostic log), it says so, and running as administrator includes it. Event logs roll over as they fill, so the timeline may not reach back the full window; the first installed and last plugged in dates come from the device record and don't expire.
+
+### Get-HardeningReport.ps1
+
+Goes one level deeper than Test-SecurityPosture.ps1. It checks the settings that decide how easy it is to steal saved passwords from this PC or spread from it to other PCs on the same network. Many of them are off on older or upgraded PCs, and Windows never mentions them. It covers four areas:
+
+- **Credentials:** LSA protection, Credential Guard, WDigest (passwords kept readable in memory), stored LM hashes, NTLM level, cached sign-ins, and whether local admin accounts get full rights over the network.
+- **Kernel:** memory integrity (HVCI), the vulnerable driver blocklist, Smart App Control and SmartScreen for apps.
+- **Network:** LLMNR and NetBIOS name lookups (anyone on the same Wi-Fi can spoof these to grab a password hash), SMB signing, insecure guest file sharing, anonymous access and "Automatically detect proxy" (WPAD).
+- **Scripting:** the PowerShell 2.0 engine (which attackers use to get around logging), script block logging and Windows Script Host (.vbs/.js files).
+
+Each check is rated **OK**, **Info** (fine for most people, but worth knowing), **Warn** (worth fixing) or **Risk** (fix soon). The report ends with numbered findings, worst first, and the exact setting to change for each.
+
+```powershell
+# Full report
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-HardeningReport.ps1"
+
+# Only what needs fixing, saved to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-HardeningReport.ps1" -IssuesOnly -CsvPath "$env:USERPROFILE\Desktop\hardening.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-IssuesOnly` | Show only Warn and Risk rows (findings are always shown) |
+| `-CsvPath <file>` | Save every check with its status, current value, why it matters and the fix to a CSV |
+
+Read-only: it reads the registry and Device Guard status, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin. Some fixes (requiring SMB signing, turning off NetBIOS) can break very old NAS boxes or printers, and the report says so next to them. Restart after changing any of these settings.
 
 ---
 
