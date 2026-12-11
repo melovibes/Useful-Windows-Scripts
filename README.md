@@ -33,6 +33,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-NetworkDropHistory.ps1](03_Utilities/Get-NetworkDropHistory.ps1) | 03 Utilities | Shows when and why the PC lost its connection over the last days: Wi-Fi drops with the reason Windows logged (weak signal, roaming, driver, you) and failed connects per network, Ethernet link drops and adapter resets, DHCP failures, DNS timeouts, IP conflicts and the longest stretches with no network at all; leaves out drops caused by sleep, wake and shutdown, spots drops that happen at the same hour every day, and explains what the pattern points to | Read-only | No |
 | [Get-PathReport.ps1](03_Utilities/Get-PathReport.ps1) | 03 Utilities | Audits the system and user PATH for missing folders, duplicates, quotes, empty and relative entries, unset variables, network paths, system PATH folders that normal users can write to or that sit in one user's profile, and commands shadowed by an earlier folder (including tools overriding built-in Windows commands and the Store "python" alias), then prints findings with fixes and an optional cleaned PATH to paste in yourself | Read-only | No |
 | [Measure-WebsiteSpeed.ps1](03_Utilities/Measure-WebsiteSpeed.ps1) | 03 Utilities | Times each step of loading a website (DNS lookup, connect, HTTPS handshake, server wait, download) over several attempts, shows the address used, HTTP status, redirects and certificate expiry, then says whether a slow site is your DNS, your connection, something inspecting HTTPS, or the site itself; compares several sites side by side | Read-only; only contacts the URLs you name | No |
+| [Get-DefaultAppsReport.ps1](03_Utilities/Get-DefaultAppsReport.ps1) | 03 Utilities | Shows which app opens each common file type and link type (browser, PDF, photos, video, music, email, archives), which registry key the choice comes from (the old UserChoice or the newer UserChoiceLatest that newer Windows 11 builds use), and whether a default is broken, points to an app that is gone, is unsigned or runs from Downloads or Temp; also shows the default-app format this PC uses and any policy or PC-maker defaults, and ends with plain-English findings | Read-only | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -759,6 +760,37 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Measure-WebsiteSpeed.ps
 | `-CsvPath <file>` | Save every timed attempt to a CSV |
 
 Only contacts the URLs you name (and their redirect targets with `-FollowRedirect`), using your normal DNS. Works without admin. **Changes nothing**, and writes nothing unless you pass `-CsvPath`.
+
+### Get-DefaultAppsReport.ps1
+
+Answers "why do my PDFs open in Edge?" and "what opens my photos now?". Windows 11 keeps your default apps in the registry, and newer builds keep a second copy: next to the old `UserChoice` key there is now a `UserChoiceLatest` key, and on PCs that have switched to the new format (a `HashVersion = 1` flag) only `UserChoiceLatest` counts. The two can disagree, which is why some tools report the wrong default.
+
+For each file type (`.pdf`, `.jpg`, `.docx` ...) and link type (`http`, `https`, `mailto` ...) it shows:
+
+- **Opens with:** the app Windows actually uses, and the program file behind it.
+- **ProgID:** the internal name of the handler (for example `ChromeHTML`).
+- **Stored in:** which key the choice came from: `UserChoiceLatest`, `UserChoice`, or the system default when you never picked an app. When the old and new keys disagree, a note shows what the other key says and whether Windows ignores it.
+
+It also tells you which default-app format this PC uses, whether a company policy or the PC maker set default associations, and how many other apps can open each type. It flags defaults that point to a handler that is no longer registered, program files that are missing, handlers that are not signed, and handlers in Temp, Downloads or a user folder. Each row is rated **OK**, **Info**, **Warn** or **Risk**, and numbered findings come last, worst first.
+
+By default it checks a list of common types. `-All` adds every file and link type where you picked a default app yourself, and `-Extension` / `-Protocol` add your own.
+
+```powershell
+# Default apps report for common file and link types
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-DefaultAppsReport.ps1"
+
+# Every type you picked a default for, plus Photoshop files, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-DefaultAppsReport.ps1" -All -Extension '.psd' -CsvPath "$env:USERPROFILE\Desktop\default-apps.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | Also check every file and link type where you picked a default app yourself |
+| `-Extension '.psd','.mkv'` | Extra file types to check |
+| `-Protocol 'spotify','zoommtg'` | Extra link types to check |
+| `-CsvPath <file>` | Save every row with its details to a CSV |
+
+Read-only: it never changes a default app or the registry, makes no network calls, and writes nothing unless you pass `-CsvPath`. It does not check or repair the hashes Windows uses to protect these keys. Works without admin. To change a default, use Settings > Apps > Default apps. Store apps don't always record a program file, so their row can show "(Store app)" instead of a path.
 
 ---
 
