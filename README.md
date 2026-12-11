@@ -50,6 +50,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Find-ExposedSecrets.ps1](04_Security/Find-ExposedSecrets.ps1) | 04 Security | Finds secrets left lying around in your own folders (Desktop, Documents, Downloads, Pictures, OneDrive and other synced folders, the Public folder, your profile and any -Path): password, recovery-code and seed-phrase files, browser and password manager exports, .env, .npmrc, .pypirc, .git-credentials, .netrc, AWS/Azure/Google Cloud credentials and service-account keys, kube and Docker config, SSH/PEM/PuTTY private keys without a passphrase, .pfx files, .rdp files with saved passwords, unattend.xml passwords, secrets typed into PowerShell history, and well-known API key formats (AWS, GitHub, Slack, Stripe, Google and more) in small text files; raises the risk when a file is synced, shared, in Public or readable by Everyone, never prints the secrets (masked hints only), and ends with plain-English next steps | Read-only | No |
 | [Get-UsbHistory.ps1](04_Security/Get-UsbHistory.ps1) | 04 Security | Shows every USB drive, external disk (including UASP), card reader, USB CD/DVD drive, phone and camera this PC remembers, with first installed, last plugged in and last removed dates, whether it's connected now, drive letter and size (serials masked to the last 4); lists keyboards and mice and flags possible "BadUSB" keystroke-injection gadgets (a USB keyboard that is new, shares hardware with a USB drive, or more keyboards than usual); builds a timeline of arrivals and removals from the event logs; and checks AutoRun/AutoPlay, removable storage deny policies, the USB storage driver, BitLocker To Go write requirement and write protection, with plain-English findings | Read-only | No |
 | [Get-HardeningReport.ps1](04_Security/Get-HardeningReport.ps1) | 04 Security | Checks the deeper Windows settings that protect saved passwords and stop malware spreading between PCs: LSA protection, Credential Guard, WDigest plain-text passwords, stored LM hashes, NTLM level, remote admin with local accounts, memory integrity, the vulnerable driver blocklist, Smart App Control, SmartScreen, LLMNR and NetBIOS name lookups, SMB signing, insecure guest file sharing, anonymous access, proxy auto-detect (WPAD), the PowerShell 2.0 engine, script block logging and Windows Script Host, each rated OK/Info/Warn/Risk with plain-English fixes | Read-only | No |
+| [Find-HiddenPersistence.ps1](04_Security/Find-HiddenPersistence.ps1) | 04 Security | Checks the quieter places a program can set itself to start with Windows that the Startup tab and Run keys don't show: Winlogon Shell and Userinit, logon scripts, Image File Execution Options debuggers (the "sticky keys" backdoor on sethc.exe and utilman.exe), SilentProcessExit monitors, AppInit_DLLs, AppCertDlls, Winlogon Notify, BootExecute, LSA sign-in packages, print monitors, Netsh helpers, time providers, Active Setup, legacy Explorer Load/Run, policy Run, the screensaver and permanent WMI event subscriptions; finds the program behind each entry and flags unsigned, missing or user-folder programs, with plain-English findings | Read-only | Optional (needed for WMI subscriptions) |
 | [Backup-Folders.ps1](05_Backup/Backup-Folders.ps1) | 05 Backup | Backs up Desktop, Documents, Pictures and other folders to a USB drive or NAS with robocopy, copying only new and changed files | Preview by default; never deletes unless `-Mirror` and you type YES | No |
 | [Test-BackupHealth.ps1](05_Backup/Test-BackupHealth.ps1) | 05 Backup | Checks System Restore, File History, OneDrive folder backup, system images, the recovery environment, BitLocker recovery keys and your own backup drive or NAS, then shows what isn't backed up and how to fix it | Read-only | Optional |
 | [Export-PCSnapshot.ps1](05_Backup/Export-PCSnapshot.ps1) | 05 Backup | Saves a dated "how this PC is set up" snapshot for rebuilding after a reset or on a new PC: a `winget import` file, every installed desktop and Store app, PowerShell modules, printers, mapped drives, user PATH, fonts you added, Windows features and a system summary, plus restore steps; can copy browser bookmarks, zip it, and show apps added, removed or updated since an older snapshot | Changes nothing; writes only the snapshot folder; never saves passwords, keys or variable values | Optional |
@@ -1213,6 +1214,39 @@ powershell -ExecutionPolicy Bypass -File ".\04_Security\Get-HardeningReport.ps1"
 | `-CsvPath <file>` | Save every check with its status, current value, why it matters and the fix to a CSV |
 
 Read-only: it reads the registry and Device Guard status, changes no settings, makes no network calls and writes nothing unless you pass `-CsvPath`. Fixes are printed as suggestions only. Works without admin. Some fixes (requiring SMB signing, turning off NetBIOS) can break very old NAS boxes or printers, and the report says so next to them. Restart after changing any of these settings.
+
+### Find-HiddenPersistence.ps1
+
+Task Manager's Startup tab only shows the Run keys and Startup folders. Malware, adware and some "optimizer" tools also use older, quieter places that those lists never show, and this script checks them:
+
+- **Winlogon:** Shell (normally `explorer.exe`) and Userinit (normally `userinit.exe`). Extra programs added after the comma in Userinit start at every sign-in, before Explorer.
+- **Logon scripts:** `UserInitMprLogonScript` and Group Policy startup, shutdown, logon and logoff scripts.
+- **Debugger hijacks:** Image File Execution Options "Debugger" values, which run another program whenever a chosen program starts. A debugger on `sethc.exe`, `utilman.exe` or the other sign-in screen tools is the classic "sticky keys" backdoor. Also SilentProcessExit monitor programs.
+- **DLLs loaded into many programs:** AppInit_DLLs, AppCertDlls and the legacy Winlogon Notify list.
+- **Early boot:** BootExecute and SetupExecute (normally only `autocheck autochk *`).
+- **Sign-in packages:** LSA authentication, notification and security packages, LSA extensions and SecurityProviders, which load into the Windows sign-in process.
+- **Helpers:** print monitors, Netsh helper DLLs and time providers.
+- **Other logon spots:** Active Setup, the legacy Explorer Load and Run values, policy Run keys, the Terminal Server initial program and the screensaver (a `.scr` file is a program).
+- **WMI event subscriptions:** permanent WMI event consumers that run a command or script when an event happens.
+
+For each entry it finds the program file behind it (including the DLL or script that rundll32, wscript or PowerShell runs), checks whether the file exists and who signed it, and whether it sits in Temp, Downloads, a user profile, the Public folder, ProgramData or a network share. Known Windows defaults are hidden unless you pass `-All`. Each row is rated **OK**, **Info**, **Warn** or **Risk**, and numbered findings come last, worst first, with fixes you apply yourself.
+
+The normal startup places are covered elsewhere: Run / RunOnce keys, Startup folders, services and scheduled tasks by Find-SuspiciousStartup.ps1 and Get-StartupImpact.ps1.
+
+```powershell
+# Check the hidden startup spots (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-HiddenPersistence.ps1"
+
+# Also show the Windows defaults, and save every entry to a CSV on the Desktop
+powershell -ExecutionPolicy Bypass -File ".\04_Security\Find-HiddenPersistence.ps1" -All -CsvPath "$env:USERPROFILE\Desktop\hidden-persistence.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | Also list the known Windows defaults and Microsoft's built-in entries (hidden by default) |
+| `-CsvPath <file>` | Save every entry found, including built-in ones, with its status, program file, signature and issues to a CSV |
+
+Read-only: it reads the registry and the WMI repository, changes nothing, makes no network calls and writes nothing unless you pass `-CsvPath`. Works without admin; without admin, the permanent WMI event subscriptions usually can't be read and show as "Admin needed". Company and school PCs often have logon scripts or policy shells on purpose, so check with IT before removing anything there. A mock test (`Test-Find-HiddenPersistence.ps1`) checks the report against a clean PC and a PC with planted entries.
 
 ---
 
