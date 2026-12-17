@@ -13,6 +13,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Sort-PhotosByDate.ps1](01_Organization/Sort-PhotosByDate.ps1) | 01 Organization | Sorts photos and videos into Year\Month folders by the date they were taken (EXIF, then file name, then file date) | Preview by default; moves or copies with -Run after typing YES, never deletes, undo log | No |
 | [Find-OldLargeFiles.ps1](01_Organization/Find-OldLargeFiles.ps1) | 01 Organization | Finds files that are both old and large in Downloads, Desktop, Documents and other folders you name; skips OneDrive cloud-only placeholders by default; preview by default, optional move (with undo log), Recycle Bin, or permanent delete after typing YES | Preview by default; -MoveTo / -Clean / -UndoLog change files after YES | No |
 | [Find-AppLeftovers.ps1](01_Organization/Find-AppLeftovers.ps1) | 01 Organization | Finds folders left behind by apps you already uninstalled in AppData, ProgramData and Program Files by checking each one against installed programs, Store apps, services, startup entries and scheduled tasks, then shows how much space they use and how long since anything inside changed; also lists Start Menu and Desktop shortcuts whose target no longer exists | Read-only; `-Recycle` asks about each leftover folder or broken shortcut and only sends it to the Recycle Bin | No |
+| [Find-DuplicateFiles.ps1](01_Organization/Find-DuplicateFiles.ps1) | 01 Organization | Finds files with identical content, whatever their names ("IMG_1234 (1).jpg", "report - Copy.docx", the same ISO in two folders), by size, then a quick hash of the first 64 KB, then a full SHA-256; shows where the extra copies live, which file types waste the most space and the biggest groups with the copy it would keep, ends with plain-English findings, and can move the extras to a holding folder (with undo) or the Recycle Bin after you type YES | Preview by default; -MoveTo / -Clean / -UndoLog change files after YES | No |
 | [Get-StartupImpact.ps1](02_Performance/Get-StartupImpact.ps1) | 02 Performance | Lists startup apps, logon tasks and auto-start services with their CPU and disk impact, plus boot times and what Windows says slowed boot | Read-only | Optional |
 | [Clear-TempAndCache.ps1](02_Performance/Clear-TempAndCache.ps1) | 02 Performance | Measures temp folders, browser caches, crash dumps and the Windows Update cache, and clears them only with `-Clean` | Preview by default; deletes with -Clean after typing YES | Optional (needed for system caches) |
 | [Get-PowerReport.ps1](02_Performance/Get-PowerReport.ps1) | 02 Performance | Shows your power plan and mode, screen and sleep timeouts, wake settings, CPU limits and battery health, then lists anything wasting power or slowing the PC | Read-only | Optional |
@@ -216,6 +217,52 @@ powershell -ExecutionPolicy Bypass -File ".\01_Organization\Find-AppLeftovers.ps
 | `-Recycle` | After the report, ask y/N for each High or Empty folder and each broken shortcut and send the ones you approve to the Recycle Bin |
 
 Read-only unless you use `-Recycle`, and even then nothing is permanently deleted: each folder or shortcut needs its own "y" and goes to the Recycle Bin. It never follows or removes junctions and links, and makes no network calls. Works without admin. Some ProgramData and Program Files sizes show as "partial", and `-Recycle` skips folders you don't have rights to.
+
+### Find-DuplicateFiles.ps1
+
+Answers "how many copies of the same photos, videos and installers do I have?" It scans your Downloads, Desktop, Documents, Pictures, Videos and Music (or the folders you name) and finds files that are byte-for-byte identical, even when the names differ.
+
+- **Summary:** files compared, duplicate groups, extra copies and the space you'd get back.
+- **By folder / by type:** where the extra copies live and which file types waste the most space.
+- **Groups:** the biggest duplicate groups, with the copy that would be kept (KEEP) and the extras.
+- **Findings:** plain-English notes, such as "(1)" and "- Copy" files from downloading twice, duplicates in Downloads, and photos imported twice.
+
+It matches by size, then a quick hash of the first 64 KB, then a full SHA-256, so only true copies count. One copy in each group is always kept: the oldest by default, or the one inside a folder you name with -PreferPath. OneDrive cloud-only files and junctions are skipped, so nothing gets downloaded or counted twice.
+
+```powershell
+# Preview (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\01_Organization\Find-DuplicateFiles.ps1"
+
+# Photos and videos across two libraries, keep the D:\Photos copy, save a CSV
+powershell -ExecutionPolicy Bypass -File ".\01_Organization\Find-DuplicateFiles.ps1" -Path D:\Photos,"$env:USERPROFILE\Pictures" -Extensions '.jpg','.jpeg','.heic','.png','.mp4' -PreferPath D:\Photos -CsvPath "$env:USERPROFILE\Desktop\dupes.csv"
+
+# Move the extra copies to another drive (writes a log for undo)
+powershell -ExecutionPolicy Bypass -File ".\01_Organization\Find-DuplicateFiles.ps1" -MoveTo E:\DuplicateHolding
+
+# Undo a previous -MoveTo run
+powershell -ExecutionPolicy Bypass -File ".\01_Organization\Find-DuplicateFiles.ps1" -UndoLog E:\DuplicateHolding\Find-DuplicateFiles-20261215-0900.csv
+
+# Send the extra copies to the Recycle Bin (recoverable)
+powershell -ExecutionPolicy Bypass -File ".\01_Organization\Find-DuplicateFiles.ps1" -Clean
+```
+
+| Switch | What it does |
+|---|---|
+| `-Path 'a','b'` | Folders to scan (default Downloads, Desktop, Documents, Pictures, Videos, Music) |
+| `-MinSizeKB <n>` | Ignore files smaller than this (default 100) |
+| `-Extensions '.jpg','.mp4'` | Only these file types |
+| `-Exclude 'a','b'` | Folder names to skip (default `node_modules`, `.git`, `AppData`, recycle/system folders) |
+| `-Keep Oldest|Newest|ShortestPath` | Which copy in each group to keep (default Oldest, by creation date) |
+| `-PreferPath 'a','b'` | Always keep the copy inside these folders when a group has one |
+| `-Top <n>` | How many groups to list on screen (default 25; CSV has all) |
+| `-CsvPath <file>` | Save one row per duplicate file (group, KEEP or extra, size, dates, path, SHA-256) |
+| `-MoveTo <folder>` | Move the extra copies here after typing YES; writes a CSV move log |
+| `-LogPath <file>` | Where to write the `-MoveTo` log (default inside `-MoveTo`) |
+| `-UndoLog <file>` | Put files from a previous `-MoveTo` run back (never overwrites) |
+| `-Clean` | Send the extra copies to the Recycle Bin after typing YES |
+| `-Force` | With `-MoveTo`, `-Clean` or `-UndoLog`, skip the YES prompt |
+
+Works without admin and makes no network calls. Preview changes nothing; the kept copy is never touched, each file is re-checked (still there, same size, kept copy still present) right before it is moved or recycled, and `-MoveTo` refuses a folder inside one you're scanning.
 
 ---
 
