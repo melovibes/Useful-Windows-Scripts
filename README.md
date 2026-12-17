@@ -28,6 +28,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-ContextMenuReport.ps1](02_Performance/Get-ContextMenuReport.ps1) | 02 Performance | Lists every program that adds entries to the File Explorer right-click menu (shell extension handlers, registry menu commands and icon overlay handlers) and finds the ones that are broken, left over from uninstalled apps, unsigned or blocked by Windows, or that load a DLL from Temp, Downloads or a user profile; shows whether you get the Windows 11 menu or the classic full menu, warns when more than 15 icon overlay handlers are registered (Windows loads only 15), and ends with plain-English findings | Read-only | No |
 | [Get-SleepWakeHistory.ps1](02_Performance/Get-SleepWakeHistory.ps1) | 02 Performance | Shows when the PC went to sleep and woke up over the last week: what put it to sleep (idle, lid or power button, an app), how long it slept and what woke it each time, sorted into you, a scheduled task, the network adapter, a USB device or unknown, with Modern Standby sessions included; counts wakes at night (11 PM - 6 AM) and wakes within 2 minutes of sleeping; lists everything that can wake the PC now (active wake timers, tasks set to wake the computer, Automatic Maintenance wake, devices armed to wake, Wake on Magic Packet or Pattern), plus plain-English findings | Read-only | No (Optional to list active wake timers) |
 | [Get-ScheduledTaskHealth.ps1](02_Performance/Get-ScheduledTaskHealth.ps1) | 02 Performance | Checks the scheduled tasks apps have added: which keep failing and what their result codes mean (file not found, access denied, wrong saved password, the program's own exit code), which point to a program or script that no longer exists, which run every few minutes or at every logon, boot or idle, which hit their time limit, miss runs or look stuck, and how long each takes when task history is on; flags app tasks that run a program from a user or Temp folder with full rights, and ends with plain-English findings | Read-only | Optional |
+| [Get-SearchIndexReport.ps1](02_Performance/Get-SearchIndexReport.ps1) | 02 Performance | Finds out why Windows search is slow, broken or eating CPU: checks the Windows Search service and start type, samples SearchIndexer CPU and memory, measures the index and the free space on its drive, shows Classic vs Enhanced mode, lists indexed locations (flagging missing folders, removable drives, network shares and Outlook mail), shows search policies and recent indexer errors with corruption flagged, and ends with plain-English findings; can restart the service or rebuild the index after you type YES | Read-only by default; -Restart / -Rebuild change things after YES | Optional (required for -Restart / -Rebuild) |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -624,6 +625,44 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ScheduledTaskHeal
 | `-CsvPath <file>` | Save one row per task (state, last run and result, program, triggers, run as, history, issues) to a CSV |
 
 Works without admin; run as admin to include tasks owned by SYSTEM and other accounts and to read the history log. Makes no network calls and writes nothing unless you pass `-CsvPath`. **Changes nothing.**
+
+### Get-SearchIndexReport.ps1
+
+Answers "why is Start menu search slow, missing files, or why is SearchIndexer.exe using so much CPU?" It looks at the Windows Search indexer from every angle and tells you what to fix.
+
+- **Service:** whether Windows Search is installed, running and set to start, and whether a rebuild is still pending.
+- **Indexer load:** CPU and memory of SearchIndexer, SearchProtocolHost and SearchFilterHost over a short sample.
+- **Index size:** how big the index is (admin) and how much space is free on its drive. Windows pauses indexing when the drive is nearly full.
+- **Mode and locations:** Classic or Enhanced, every folder you or an app added, and rules that point to a missing folder, a removable drive or a network share. Account IDs show as {SID}.
+- **Policies and errors:** any Windows Search group policies, and warnings and errors from the last 14 days, with index corruption called out.
+- **Findings:** plain-English problems with the fix to try.
+
+```powershell
+# Report (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SearchIndexReport.ps1"
+
+# Longer CPU sample, 60 days of errors, every rule, save a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SearchIndexReport.ps1" -SampleSeconds 30 -Days 60 -All -CsvPath "$env:USERPROFILE\Desktop\search-index.csv"
+
+# Open Indexing Options to add or remove folders
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SearchIndexReport.ps1" -OpenOptions
+
+# Rebuild the index (admin PowerShell; asks you to type YES)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SearchIndexReport.ps1" -Rebuild
+```
+
+| Switch | What it does |
+|---|---|
+| `-SampleSeconds <n>` | How long to watch indexer CPU and memory (default 10) |
+| `-Days <n>` | Days of Windows Search events to read (default 14) |
+| `-All` | Show every include and exclude rule and every event ID (default: only added or problem rules, top 10 events) |
+| `-CsvPath <file>` | Save checks, locations, events and findings |
+| `-OpenOptions` | Open the classic Indexing Options window after the report |
+| `-Restart` | Restart the Windows Search service (admin, after YES) |
+| `-Rebuild` | Delete and rebuild the index from scratch (admin, after YES); search is incomplete until it finishes |
+| `-Force` | With `-Restart` or `-Rebuild`, skip the YES prompt |
+
+Works without admin (the index folder size shows "Admin needed") and makes no network calls. The report only reads the service list, registry, performance counters and event log; nothing changes unless you pass `-Restart` or `-Rebuild` from an admin PowerShell and type YES.
 
 ---
 
