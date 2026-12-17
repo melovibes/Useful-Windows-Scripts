@@ -25,6 +25,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-MemoryReport.ps1](02_Performance/Get-MemoryReport.ps1) | 02 Performance | Answers "is my RAM enough, set up right and healthy?": each memory stick with its slot, size, maker, part number, DDR type and rated vs running speed, slots free and the most the board supports, a single- or dual-channel hint, installed vs usable memory, commit charge, cache and compression, the page file, the apps holding the most memory, and Windows Memory Diagnostic results, low memory warnings, WHEA memory errors and out-of-memory crashes, plus plain-English findings | Read-only | Optional |
 | [Get-ThermalReport.ps1](02_Performance/Get-ThermalReport.ps1) | 02 Performance | Shows whether the PC is running hot or slowing its CPU to cool off: live CPU speed versus rated speed (average, lowest, highest, and whether it drops under load), thermal zone temperatures and passive limits, firmware throttling and thermal warnings from the last week, power plan and power mode settings that cap CPU speed, battery vs. plugged in, and NVIDIA GPU temperature when available, plus plain-English findings; optional `-Stress` loads every core during the sample | Read-only; `-Stress` only runs busy loops for the sample time | Optional |
 | [Get-ContextMenuReport.ps1](02_Performance/Get-ContextMenuReport.ps1) | 02 Performance | Lists every program that adds entries to the File Explorer right-click menu (shell extension handlers, registry menu commands and icon overlay handlers) and finds the ones that are broken, left over from uninstalled apps, unsigned or blocked by Windows, or that load a DLL from Temp, Downloads or a user profile; shows whether you get the Windows 11 menu or the classic full menu, warns when more than 15 icon overlay handlers are registered (Windows loads only 15), and ends with plain-English findings | Read-only | No |
+| [Get-SleepWakeHistory.ps1](02_Performance/Get-SleepWakeHistory.ps1) | 02 Performance | Shows when the PC went to sleep and woke up over the last week: what put it to sleep (idle, lid or power button, an app), how long it slept and what woke it each time, sorted into you, a scheduled task, the network adapter, a USB device or unknown, with Modern Standby sessions included; counts wakes at night (11 PM - 6 AM) and wakes within 2 minutes of sleeping; lists everything that can wake the PC now (active wake timers, tasks set to wake the computer, Automatic Maintenance wake, devices armed to wake, Wake on Magic Packet or Pattern), plus plain-English findings | Read-only | No (Optional to list active wake timers) |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -520,6 +521,32 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ContextMenuReport
 | `-CsvPath <file>` | Save every entry with its status, program file, signature and issues to a CSV |
 
 Read-only: it never changes the registry or turns menu entries on or off, makes no network calls, and writes nothing unless you pass `-CsvPath`. Works without admin. Fixes are printed as suggestions; if you remove a leftover registry key yourself, export it first. Entries that newer Store-style apps add to the Windows 11 menu through their app package aren't stored in these registry keys, so they aren't listed.
+
+### Get-SleepWakeHistory.ps1
+
+Answers "why did my PC wake up at 3 AM?", "why is my laptop warm and drained in my bag?" and "why does it wake right back up after I put it to sleep?". It reads the System log and lists every sleep and wake in the last week: when the PC went to sleep and why (idle timeout, lid or power button, an app), how long it slept, and what woke it. Each wake is sorted into **You** (keyboard, mouse, lid, power button), **Timer** (a scheduled task, named), **Network**, **USB device**, **Power source** or **Unknown**. Modern Standby laptops are covered too.
+
+- **Sleep setup:** classic sleep (S3) or Modern Standby, whether hibernate is available, and whether wake timers are allowed plugged in and on battery.
+- **Summary and wake sources:** how often the PC slept, total time asleep, wakes by you versus on its own, wakes at night (11 PM - 6 AM), and wakes less than 2 minutes after sleeping, plus each wake source with its count and last time.
+- **What can wake it now:** active wake timers (as admin), enabled scheduled tasks set to "Wake the computer to run this task" (non-Microsoft ones marked), the Automatic Maintenance wake setting, devices armed to wake the PC, and network adapters with Wake on Magic Packet or Wake on Pattern.
+
+It ends with numbered findings, worst first, each with a fix to apply yourself. On a Modern Standby laptop it also points you to the built-in sleep study for overnight battery drain. For sleep settings and what is keeping the PC awake right now, run Get-PowerReport.ps1.
+
+```powershell
+# Last 7 days of sleep and wake, plus what can wake the PC now
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SleepWakeHistory.ps1"
+
+# A month of history, every sleep listed, saved to a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SleepWakeHistory.ps1" -Days 30 -ShowAll -CsvPath "$env:USERPROFILE\Desktop\sleep.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <n>` | Days of sleep and wake history to read, 1-60 (default 7) |
+| `-ShowAll` | List every sleep in the timeline instead of the 25 most recent |
+| `-CsvPath <file>` | Save the timeline, wake sources, wake causes and findings to a CSV |
+
+Works without admin; run as admin to also list active wake timers. Makes no network calls and writes nothing unless you pass `-CsvPath`. **Changes nothing.**
 
 ---
 
