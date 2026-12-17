@@ -26,6 +26,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-ThermalReport.ps1](02_Performance/Get-ThermalReport.ps1) | 02 Performance | Shows whether the PC is running hot or slowing its CPU to cool off: live CPU speed versus rated speed (average, lowest, highest, and whether it drops under load), thermal zone temperatures and passive limits, firmware throttling and thermal warnings from the last week, power plan and power mode settings that cap CPU speed, battery vs. plugged in, and NVIDIA GPU temperature when available, plus plain-English findings; optional `-Stress` loads every core during the sample | Read-only; `-Stress` only runs busy loops for the sample time | Optional |
 | [Get-ContextMenuReport.ps1](02_Performance/Get-ContextMenuReport.ps1) | 02 Performance | Lists every program that adds entries to the File Explorer right-click menu (shell extension handlers, registry menu commands and icon overlay handlers) and finds the ones that are broken, left over from uninstalled apps, unsigned or blocked by Windows, or that load a DLL from Temp, Downloads or a user profile; shows whether you get the Windows 11 menu or the classic full menu, warns when more than 15 icon overlay handlers are registered (Windows loads only 15), and ends with plain-English findings | Read-only | No |
 | [Get-SleepWakeHistory.ps1](02_Performance/Get-SleepWakeHistory.ps1) | 02 Performance | Shows when the PC went to sleep and woke up over the last week: what put it to sleep (idle, lid or power button, an app), how long it slept and what woke it each time, sorted into you, a scheduled task, the network adapter, a USB device or unknown, with Modern Standby sessions included; counts wakes at night (11 PM - 6 AM) and wakes within 2 minutes of sleeping; lists everything that can wake the PC now (active wake timers, tasks set to wake the computer, Automatic Maintenance wake, devices armed to wake, Wake on Magic Packet or Pattern), plus plain-English findings | Read-only | No (Optional to list active wake timers) |
+| [Get-ScheduledTaskHealth.ps1](02_Performance/Get-ScheduledTaskHealth.ps1) | 02 Performance | Checks the scheduled tasks apps have added: which keep failing and what their result codes mean (file not found, access denied, wrong saved password, the program's own exit code), which point to a program or script that no longer exists, which run every few minutes or at every logon, boot or idle, which hit their time limit, miss runs or look stuck, and how long each takes when task history is on; flags app tasks that run a program from a user or Temp folder with full rights, and ends with plain-English findings | Read-only | Optional |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -547,6 +548,35 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SleepWakeHistory.
 | `-CsvPath <file>` | Save the timeline, wake sources, wake causes and findings to a CSV |
 
 Works without admin; run as admin to also list active wake timers. Makes no network calls and writes nothing unless you pass `-CsvPath`. **Changes nothing.**
+
+### Get-ScheduledTaskHealth.ps1
+
+Answers "what is all this running in the background?", "why does a window flash up every few minutes?" and "is my backup task actually working?". Apps add scheduled tasks for updaters, backups, sync and telemetry, and many keep running, or failing, long after the app is gone.
+
+- **Summary:** how many tasks there are from apps and from Windows, enabled, disabled, running now, failing, broken, run hourly or more often, and whether task history is on.
+- **Failing:** tasks whose last run in the last 30 days ended in an error, with the result code and what it means.
+- **Broken:** enabled tasks whose program, the script they hand to PowerShell, cmd, wscript or rundll32, or their working folder no longer exists.
+- **Frequent:** tasks that repeat every hour or more often, and tasks that start at logon, at boot or when the PC goes idle.
+- **History:** with the Task Scheduler history log on, runs, failures, time-limit stops and average and longest run time per task.
+
+It ends with numbered findings, worst first, each with a fix to apply yourself. A failing task with backup, sync or copy in its name is rated Risk, and so is an app task that runs a program from a user, AppData or Temp folder as SYSTEM or with highest privileges. Windows' own tasks (under \Microsoft\) are counted and their failures summarised, but listed one by one only with -IncludeMicrosoft, because many of them "fail" harmlessly. If history is off, the report shows the command to turn it on yourself.
+
+```powershell
+# Health check of app-installed scheduled tasks over the last 30 days
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ScheduledTaskHealth.ps1"
+
+# Include Windows' own tasks, last 7 days, everything saved to a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-ScheduledTaskHealth.ps1" -IncludeMicrosoft -Days 7 -CsvPath "$env:USERPROFILE\Desktop\tasks.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Days <n>` | How far back to look for failed runs and history, 1-90 (default 30) |
+| `-IncludeMicrosoft` | Also list Windows' own tasks one by one |
+| `-ShowAll` | Show every row in each list instead of the first 25 |
+| `-CsvPath <file>` | Save one row per task (state, last run and result, program, triggers, run as, history, issues) to a CSV |
+
+Works without admin; run as admin to include tasks owned by SYSTEM and other accounts and to read the history log. Makes no network calls and writes nothing unless you pass `-CsvPath`. **Changes nothing.**
 
 ---
 
