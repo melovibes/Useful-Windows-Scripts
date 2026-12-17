@@ -34,6 +34,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-PathReport.ps1](03_Utilities/Get-PathReport.ps1) | 03 Utilities | Audits the system and user PATH for missing folders, duplicates, quotes, empty and relative entries, unset variables, network paths, system PATH folders that normal users can write to or that sit in one user's profile, and commands shadowed by an earlier folder (including tools overriding built-in Windows commands and the Store "python" alias), then prints findings with fixes and an optional cleaned PATH to paste in yourself | Read-only | No |
 | [Measure-WebsiteSpeed.ps1](03_Utilities/Measure-WebsiteSpeed.ps1) | 03 Utilities | Times each step of loading a website (DNS lookup, connect, HTTPS handshake, server wait, download) over several attempts, shows the address used, HTTP status, redirects and certificate expiry, then says whether a slow site is your DNS, your connection, something inspecting HTTPS, or the site itself; compares several sites side by side | Read-only; only contacts the URLs you name | No |
 | [Get-DefaultAppsReport.ps1](03_Utilities/Get-DefaultAppsReport.ps1) | 03 Utilities | Shows which app opens each common file type and link type (browser, PDF, photos, video, music, email, archives), which registry key the choice comes from (the old UserChoice or the newer UserChoiceLatest that newer Windows 11 builds use), and whether a default is broken, points to an app that is gone, is unsigned or runs from Downloads or Temp; also shows the default-app format this PC uses and any policy or PC-maker defaults, and ends with plain-English findings | Read-only | No |
+| [Get-DnsReport.ps1](03_Utilities/Get-DnsReport.ps1) | 03 Utilities | Shows which DNS servers each connected adapter really uses and who they belong to (your router, a Pi-hole or other device on your network, this PC, Tailscale, a well-known provider like Cloudflare, Google, Quad9, OpenDNS, AdGuard or NextDNS, or an unknown public server), whether each was set by hand or by the router and whether Windows encrypts it; flags DNS changed by hand to an unknown server, IPv6 DNS that skips your IPv4 filter, and Chrome, Edge, Brave, Vivaldi or Firefox using their own encrypted DNS; audits the hosts file for a moved location, redirected sign-in sites, blocked Windows Update or antivirus sites, a blocked "No internet" check and hidden entries; lists NRPT rules and the DNS Client service; optional `-Test` times each server and catches NXDOMAIN hijacking | Read-only; no network calls unless `-Test` | No |
 | [Find-SuspiciousStartup.ps1](04_Security/Find-SuspiciousStartup.ps1) | 04 Security | Flags suspicious services, startup entries and scheduled tasks | Read-only | Optional |
 | [Test-SecurityPosture.ps1](04_Security/Test-SecurityPosture.ps1) | 04 Security | Checks Defender, firewall, BitLocker, UAC, Secure Boot, TPM, SMBv1, RDP, updates and local accounts, then lists problems with fixes | Read-only | Optional |
 | [Get-ListeningPorts.ps1](04_Security/Get-ListeningPorts.ps1) | 04 Security | Lists every program listening for network connections, who can reach it, whether it's signed and whether the firewall lets it in, plus your shared folders and plain-English findings | Read-only | Optional |
@@ -792,6 +793,36 @@ powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-DefaultAppsReport.p
 | `-CsvPath <file>` | Save every row with its details to a CSV |
 
 Read-only: it never changes a default app or the registry, makes no network calls, and writes nothing unless you pass `-CsvPath`. It does not check or repair the hashes Windows uses to protect these keys. Works without admin. To change a default, use Settings > Apps > Default apps. Store apps don't always record a program file, so their row can show "(Store app)" instead of a path.
+
+### Get-DnsReport.ps1
+
+Answers "who answers my DNS lookups?", "why doesn't my Pi-hole see this PC?" and "has something changed my DNS?". Malware and adware change DNS or the hosts file to send you to fake sites or block antivirus updates, and browsers can quietly use their own encrypted DNS that skips your router or ad blocker.
+
+- **DNS servers:** every connected adapter's IPv4 and IPv6 DNS servers, who each one is (your router, a device on your network, this PC, Tailscale, a well-known provider such as Cloudflare, Google, Quad9, OpenDNS, AdGuard, NextDNS, Control D or CleanBrowsing, or an unknown public server), whether it was set by hand or handed out by the router, and whether Windows encrypts it (DNS over HTTPS).
+- **Encrypted DNS:** the Windows DoH policy and the secure-DNS setting in Chrome, Edge, Brave, Vivaldi and Firefox, including browser policies. Browser providers are shown as host names only.
+- **Hosts file:** where Windows reads it from (malware can move it), size, last change and read-only flag, plus entries that point well-known or sign-in sites somewhere else, block Windows Update or antivirus sites, block the Windows "No internet" check, or are hidden after many blank lines or far to the right. Blocks added by Set-FocusMode.ps1 and Block-Distractions.ps1 are recognized.
+- **Rules:** Name Resolution Policy (NRPT) rules, the DNS suffix search list and the DNS Client service.
+
+It flags a DNS server set by hand to an unknown public address, IPv6 DNS servers that let lookups skip an IPv4 filter, and browsers that bypass a DNS server on your network. With `-Test` it looks up a few names on each DNS server in use, times them, shows names a filter blocks, and checks a made-up name to catch providers that answer it with an ad page (NXDOMAIN hijacking). Each row is rated **OK**, **Info**, **Warn** or **Risk**, and numbered findings come last, worst first.
+
+```powershell
+# DNS report (no lookups)
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-DnsReport.ps1"
+
+# Also test each DNS server, compare with Cloudflare, and save a CSV
+powershell -ExecutionPolicy Bypass -File ".\03_Utilities\Get-DnsReport.ps1" -Test -CompareServer 1.1.1.1 -CsvPath "$env:USERPROFILE\Desktop\dns.csv"
+```
+
+| Switch | What it does |
+|---|---|
+| `-Test` | Look up a few names and a made-up name on each DNS server this PC uses |
+| `-CompareServer <address>` | With `-Test`, also query this server and compare the answers |
+| `-TestName 'a','b'` | Names to look up with `-Test` (default www.microsoft.com, www.wikipedia.org, github.com) |
+| `-ShowHosts` | List every active hosts file entry, not just the flagged ones |
+| `-HostsPath <file>` | Check a different hosts file, for example a backup copy |
+| `-CsvPath <file>` | Save every row with its details to a CSV |
+
+Read-only: it never changes DNS settings, the hosts file or browser settings. It makes no network calls unless you pass `-Test`, and then only DNS lookups to the servers this PC already uses (plus `-CompareServer` if you name one). It writes nothing unless you pass `-CsvPath`. Works without admin.
 
 ---
 
