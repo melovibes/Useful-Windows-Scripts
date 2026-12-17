@@ -29,6 +29,7 @@ Made for power users, IT folks, small-business PCs and anyone who hates doing th
 | [Get-SleepWakeHistory.ps1](02_Performance/Get-SleepWakeHistory.ps1) | 02 Performance | Shows when the PC went to sleep and woke up over the last week: what put it to sleep (idle, lid or power button, an app), how long it slept and what woke it each time, sorted into you, a scheduled task, the network adapter, a USB device or unknown, with Modern Standby sessions included; counts wakes at night (11 PM - 6 AM) and wakes within 2 minutes of sleeping; lists everything that can wake the PC now (active wake timers, tasks set to wake the computer, Automatic Maintenance wake, devices armed to wake, Wake on Magic Packet or Pattern), plus plain-English findings | Read-only | No (Optional to list active wake timers) |
 | [Get-ScheduledTaskHealth.ps1](02_Performance/Get-ScheduledTaskHealth.ps1) | 02 Performance | Checks the scheduled tasks apps have added: which keep failing and what their result codes mean (file not found, access denied, wrong saved password, the program's own exit code), which point to a program or script that no longer exists, which run every few minutes or at every logon, boot or idle, which hit their time limit, miss runs or look stuck, and how long each takes when task history is on; flags app tasks that run a program from a user or Temp folder with full rights, and ends with plain-English findings | Read-only | Optional |
 | [Get-SearchIndexReport.ps1](02_Performance/Get-SearchIndexReport.ps1) | 02 Performance | Finds out why Windows search is slow, broken or eating CPU: checks the Windows Search service and start type, samples SearchIndexer CPU and memory, measures the index and the free space on its drive, shows Classic vs Enhanced mode, lists indexed locations (flagging missing folders, removable drives, network shares and Outlook mail), shows search policies and recent indexer errors with corruption flagged, and ends with plain-English findings; can restart the service or rebuild the index after you type YES | Read-only by default; -Restart / -Rebuild change things after YES | Optional (required for -Restart / -Rebuild) |
+| [Get-DisplayReport.ps1](02_Performance/Get-DisplayReport.ps1) | 02 Performance | Checks whether your screens and graphics card are set up right: each monitor's resolution, refresh rate, colour depth and scaling next to the best it supports, the cable (HDMI, DisplayPort, built-in), graphics cards with memory and driver age, GPU scheduling, Game Mode, background recording, variable refresh and per-app GPU choices, then plain-English findings such as "runs at 60 Hz but supports 144 Hz" or "no real graphics driver" | Read-only | No |
 | [Block-Distractions.ps1](03_Utilities/Block-Distractions.ps1) | 03 Utilities | Blocks distracting and risky sites via the hosts file | Dry run by default, with backup and undo | To apply |
 | [Set-FocusMode.ps1](03_Utilities/Set-FocusMode.ps1) | 03 Utilities | Toggles a social-media block in the hosts file (Facebook, Instagram, Threads, X, TikTok, Snapchat, Reddit, Pinterest, Tumblr, Twitch; optional YouTube, LinkedIn, Discord) so you can focus | Edits hosts in a marked block; backs up first; run again or -Off to undo | To change (not for -Status) |
 | [Test-HomeNetwork.ps1](03_Utilities/Test-HomeNetwork.ps1) | 03 Utilities | Checks adapters, Wi-Fi signal, gateway and internet latency, packet loss, DNS speed and proxy settings, then lists problems in plain English | Read-only | No |
@@ -663,6 +664,36 @@ powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-SearchIndexReport
 | `-Force` | With `-Restart` or `-Rebuild`, skip the YES prompt |
 
 Works without admin (the index folder size shows "Admin needed") and makes no network calls. The report only reads the service list, registry, performance counters and event log; nothing changes unless you pass `-Restart` or `-Rebuild` from an admin PowerShell and type YES.
+
+### Get-DisplayReport.ps1
+
+Answers "is my screen and graphics card set up right?" A 144 Hz monitor left at 60 Hz, a screen below its native resolution, or a PC stuck on "Microsoft Basic Display Adapter" are easy to miss, and this report finds each one.
+
+- **Displays:** every active monitor with its name, size, cable type and year made; the current resolution, refresh rate, colour depth and scaling next to the highest it supports. It also notes when a higher refresh rate only works at a lower resolution, which usually means the cable or port is the limit.
+- **Graphics cards:** dedicated memory, driver version and age, and any Device Manager error.
+- **Settings:** hardware-accelerated GPU scheduling, Game Mode, background recording ("Record what happened"), variable refresh rate, optimizations for windowed games, Auto HDR, transparency and visual effects.
+- **Per-app GPU:** apps set to Power saving or High performance in Settings > System > Display > Graphics, flagging entries for apps that are gone.
+- **Findings:** each problem in plain English with the setting to change.
+
+```powershell
+# Report (changes nothing)
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DisplayReport.ps1"
+
+# List every supported resolution and refresh rate, save a CSV
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DisplayReport.ps1" -All -CsvPath "$env:USERPROFILE\Desktop\display.csv"
+
+# Report, then open Advanced display settings to fix the refresh rate
+powershell -ExecutionPolicy Bypass -File ".\02_Performance\Get-DisplayReport.ps1" -OpenSettings
+```
+
+| Switch | What it does |
+|---|---|
+| `-All` | List every resolution and refresh rate each monitor supports |
+| `-CsvPath <file>` | Save displays, graphics cards, settings and findings (your user folder is written as %USERPROFILE%) |
+| `-DriverAgeDays <n>` | Flag graphics drivers older than this many days (default 730) |
+| `-OpenSettings` | Open Settings > System > Display > Advanced display after the report |
+
+Works without admin and makes no network calls. It only reads Windows' display API, WMI and the registry and changes no settings; to fix something, follow the Fix line under each finding.
 
 ---
 
